@@ -17,14 +17,14 @@
   --r:14px;
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);overflow-x:hidden;
   font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;background:var(--panel2);padding:12px 16px;min-height:48px}
 button:active{transform:scale(.97)}
 button.primary{background:var(--accent);color:#fff;font-weight:600}
 button.ghost{background:transparent;border:1px solid var(--line)}
-input[type=text],input[type=search],input[type=password]{width:100%;background:var(--panel2);border:1px solid var(--line);
+input[type=text],input[type=search],input[type=password],input[type=tel]{width:100%;background:var(--panel2);border:1px solid var(--line);
   border-radius:12px;padding:12px 14px;min-height:48px;outline:none}
 input:focus{border-color:var(--accent)}
 
@@ -33,34 +33,38 @@ input:focus{border-color:var(--accent)}
 .col{display:flex;flex-direction:column;gap:10px;min-height:0}
 .card{background:var(--panel);border-radius:var(--r);padding:12px}
 
-.top{display:flex;align-items:center;gap:10px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dot{width:12px;height:12px;border-radius:50%;background:#777;flex:none}
 .dot.on{background:var(--ok)} .dot.err{background:var(--accent)}
-.top .st{flex:1;font-size:14px;color:var(--muted)}
+.top .st{flex:1;font-size:14px;color:var(--muted);min-width:150px}
 .top .st b{color:var(--text)}
 .top button{min-height:40px;padding:6px 12px;font-size:14px}
+.role{font-size:12px;border-radius:99px;padding:2px 8px;background:var(--panel2);color:var(--muted);margin-left:6px;white-space:nowrap}
+.role.admin{background:var(--accent2);color:#1a1200;font-weight:700}
 
 .now .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .now .who{color:var(--accent2);font-weight:700;font-size:20px}
 .now .t{font-weight:600}
 .now .nextbox{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.now .nextbox[hidden]{display:none}
 .controls{display:flex;gap:8px}
 .controls button{flex:1;font-size:18px;min-height:56px}
 
 .qcard{flex:1;display:flex;flex-direction:column;min-height:200px}
+@media (max-width:640px),(orientation:portrait){.qcard{max-height:55vh}}
 .qcard h3{margin:0 0 8px;font-size:15px;color:var(--muted);font-weight:600}
 .scroll{overflow:auto;flex:1;min-height:0}
 
 .side{flex:1;display:flex;flex-direction:column;background:var(--panel);border-radius:var(--r);min-height:0;overflow:hidden}
 @media (max-width:640px),(orientation:portrait){.side{min-height:70vh}}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;background:transparent;border-radius:0;color:var(--muted);border-bottom:3px solid transparent}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;background:transparent;border-radius:0;color:var(--muted);border-bottom:3px solid transparent;padding:12px 10px;font-size:15px}
 .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
 .pane{flex:1;overflow:auto;padding:12px;display:none}
 .pane.on{display:block}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .label{font-size:13px;color:var(--muted);margin:4px 0 6px}
+.section{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{min-height:38px;padding:6px 12px;border-radius:99px;background:var(--panel2);font-size:14px}
 .chip.on{background:var(--accent2);color:#1a1200;font-weight:600}
@@ -71,6 +75,7 @@ input:focus{border-color:var(--accent)}
 .item .t{font-size:14px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .item .c{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .who{font-size:13px;color:var(--accent2);font-weight:600}
+.item .mine{font-size:11px;background:var(--accent);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}
 .item .acts{display:flex;gap:4px;flex:none}
 .item .acts button{min-height:44px;min-width:44px;padding:0 10px}
 .empty{color:var(--muted);text-align:center;padding:24px 10px}
@@ -78,33 +83,60 @@ input:focus{border-color:var(--accent)}
 .hint a{color:var(--accent2)}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:10px}
 .check input{width:22px;height:22px;accent-color:var(--accent)}
+ol.steps{padding-left:20px;color:var(--muted);font-size:14px}
+ol.steps li{margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
+  padding:12px 18px;border-radius:12px;z-index:60;max-width:90vw}
+.toast[hidden]{display:none}
+.banner{background:#3a2a10;border:1px solid var(--accent2);color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px}
+.banner[hidden]{display:none}
+
+/* papéis: convidado não vê os controles do administrador */
+body.guest .admin-only{display:none!important}
+
+/* ranking */
+.rk{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:10px 12px}
+.rk .pos{font-size:22px;width:36px;text-align:center}
+.rk .nm{flex:1;font-weight:700}
+.rk .det{font-size:12px;color:var(--muted)}
+.rk .pts{font-size:20px;font-weight:900;color:var(--accent2)}
+
+/* ajuda */
 .help h2{font-size:16px;margin:18px 0 6px;color:var(--accent2)}
 .help h2:first-child{margin-top:0}
 .help p,.help li{font-size:14px;color:var(--text)}
 .help ol,.help ul{padding-left:20px;margin:6px 0}
 .help li{margin-bottom:6px}
 .help code{background:var(--panel2);padding:2px 6px;border-radius:6px;color:var(--accent2);word-break:break-all}
-ol.steps{padding-left:20px;color:var(--muted);font-size:14px}
-ol.steps li{margin-bottom:6px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
-  padding:12px 18px;border-radius:12px;z-index:50;max-width:90vw}
-.toast[hidden]{display:none}
 
-/* tela de conexão */
+/* telas sobrepostas */
 .connect{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 20%,#3a1a3a,#0d0b14 70%);
-  display:flex;align-items:center;justify-content:center;padding:20px}
+  display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .connect[hidden]{display:none}
 .connect .box{max-width:460px;width:100%;text-align:center}
 .connect h1{margin:0 0 6px;font-size:30px}
 .connect .codein{font-size:34px;text-align:center;letter-spacing:8px;text-transform:uppercase;font-weight:800;min-height:64px}
 .connect ol{text-align:left}
+.connect .msg{min-height:22px;color:var(--accent2);font-size:14px;margin:10px 0}
 #inviteQr{background:#fff;padding:16px;border-radius:16px;display:inline-block;line-height:0;margin:8px 0}
 #inviteQr img,#inviteQr canvas{width:min(60vw,300px)!important;height:min(60vw,300px)!important}
 .invcode{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--accent2);font-family:ui-monospace,Consolas,monospace}
-.connect .msg{min-height:22px;color:var(--accent2);font-size:14px;margin:10px 0}
+
+/* votação */
+#voteModal{z-index:45}
+.vsinger{font-size:30px;font-weight:900;color:var(--accent2);margin:4px 0}
+.vsong{color:var(--muted);font-size:14px;margin-bottom:16px}
+.vbtn{display:flex;align-items:center;gap:14px;width:100%;font-size:20px;font-weight:800;min-height:72px;margin-bottom:10px;
+  border-radius:16px;justify-content:flex-start;padding:12px 18px}
+.vbtn .e{font-size:34px}
+.vbtn small{display:block;font-size:12px;font-weight:500;opacity:.8}
+.vbtn.p{background:#2b2540}
+.vbtn.v{background:linear-gradient(90deg,#5a2a7a,#2b2540)}
+.vbtn.f{background:linear-gradient(90deg,#ff4d8d,#ffb02e);color:#1a0010}
+.vtime{color:var(--muted);font-size:14px;margin-top:6px}
 </style>
 </head>
-<body>
+<body class="guest">
 
 <div class="connect" id="connect">
   <div class="box">
@@ -124,26 +156,51 @@ ol.steps li{margin-bottom:6px}
   </div>
 </div>
 
+<div class="connect" id="invite" hidden>
+  <div class="box">
+    <h1>📱 Entre no karaokê</h1>
+    <p class="hint">Aponte a câmera do celular para o código abaixo.</p>
+    <div id="inviteQr"></div>
+    <p class="hint">Ou abra <b id="inviteUrl"></b> e digite o código:</p>
+    <div class="invcode" id="inviteCode"></div>
+    <button class="primary" id="inviteClose" style="width:100%;font-size:18px;margin-top:14px">Fechar</button>
+  </div>
+</div>
+
+<div class="connect" id="voteModal" hidden>
+  <div class="box">
+    <div class="hint">⭐ Dê sua nota para</div>
+    <div class="vsinger" id="vSinger"></div>
+    <div class="vsong" id="vSong"></div>
+    <button class="vbtn p" data-kind="p"><span class="e">👏</span><span>Palmas<small>1 ponto</small></span></button>
+    <button class="vbtn v" data-kind="v"><span class="e">👏✨</span><span>Palmas vibrantes<small>2 pontos</small></span></button>
+    <button class="vbtn f" data-kind="f"><span class="e">👏🎆</span><span>Palmas com fogos<small>3 pontos</small></span></button>
+    <button class="ghost" id="vSkip" style="width:100%">Agora não</button>
+    <div class="vtime" id="vTime"></div>
+  </div>
+</div>
+
 <div class="app">
   <section class="col">
     <div class="card top">
       <span class="dot" id="dot"></span>
-      <span class="st" id="connTxt">Desconectado</span>
+      <span class="st"><span id="connTxt">Desconectado</span><span class="role" id="roleTag">Convidado</span></span>
       <button class="ghost" id="bInvite">📱 Convidar</button>
       <button class="ghost" id="bChange">Trocar TV</button>
     </div>
+    <div class="banner" id="pinBanner" hidden>🔒 Ainda não há PIN de administrador: todo mundo pode reordenar e pular. Crie um PIN em <b>⚙ Ajustes</b>.</div>
 
     <div class="card now">
       <div class="lbl" id="nowLbl">Tocando agora</div>
       <div class="who" id="nowWho"></div>
       <div class="t" id="nowTitle">Nada tocando</div>
-      <div class="nextbox" id="nextBox" hidden>
+      <div class="nextbox admin-only" id="nextBox" hidden>
         <button class="primary" id="bGo">▶ Começar agora</button>
         <button class="ghost" id="bSkip">Pular este cantor</button>
       </div>
     </div>
 
-    <div class="controls">
+    <div class="controls admin-only">
       <button id="bPlay">⏯ Pausar</button>
       <button id="bRestart">⏮ Reiniciar</button>
       <button id="bNext">⏭ Próxima</button>
@@ -159,6 +216,7 @@ ol.steps li{margin-bottom:6px}
     <nav class="tabs">
       <button data-tab="busca" class="on">🔎 Buscar</button>
       <button data-tab="fav">⭐ Favoritas</button>
+      <button data-tab="rank">🏆 Ranking</button>
       <button data-tab="config">⚙ Ajustes</button>
       <button data-tab="ajuda">❓ Ajuda</button>
     </nav>
@@ -179,93 +237,115 @@ ol.steps li{margin-bottom:6px}
       <div class="list" id="favs"></div>
     </div>
 
+    <div class="pane" id="p-rank">
+      <p class="hint">Pontos: 👏 palmas = 1 · 👏✨ vibrantes = 2 · 👏🎆 com fogos = 3. A votação abre por 15 s no fim de cada música.</p>
+      <div class="list" id="ranking"></div>
+      <button class="ghost admin-only" id="resetRank" style="width:100%;margin-top:14px">Zerar ranking</button>
+    </div>
+
     <div class="pane" id="p-config">
-      <div class="label">Chave da API do YouTube (necessária para a busca)</div>
-      <div class="row">
-        <input type="password" id="apiKey" placeholder="Cole sua chave aqui" autocomplete="off">
-        <button class="primary" id="saveKey">Salvar</button>
+      <div class="label">🔒 Administrador</div>
+      <div id="adminBox"></div>
+
+      <div class="section admin-only">
+        <div class="label">Chave da API do YouTube (libera a busca para todos)</div>
+        <div class="row">
+          <input type="password" id="apiKey" placeholder="Cole sua chave aqui" autocomplete="off">
+          <button class="primary" id="saveKey">Salvar</button>
+        </div>
+        <p class="hint">Fica guardada neste aparelho e na TV. Os convidados buscam pela TV, sem ver a chave. A cota gratuita dá cerca de 100 buscas por dia para todos juntos.</p>
+        <ol class="steps">
+          <li>Acesse <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> e crie um projeto.</li>
+          <li>Em "APIs e serviços › Biblioteca", ative a <b>YouTube Data API v3</b>.</li>
+          <li>Em "Credenciais", crie uma <b>Chave de API</b> e copie.</li>
+          <li>Restrinja a chave a este site e só à YouTube Data API.</li>
+        </ol>
       </div>
-      <p class="hint">A chave é gratuita e fica guardada só neste aparelho. Como conseguir:</p>
-      <ol class="steps">
-        <li>Acesse <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> e crie um projeto.</li>
-        <li>Em "APIs e serviços › Biblioteca", ative a <b>YouTube Data API v3</b>.</li>
-        <li>Em "Credenciais", crie uma <b>Chave de API</b> e copie.</li>
-        <li>Restrinja a chave a este site e só à YouTube Data API.</li>
-      </ol>
 
-      <div class="label" style="margin-top:20px">Sem chave? Cole um link do YouTube:</div>
-      <form class="row" id="linkForm">
-        <input type="text" id="link" placeholder="https://youtu.be/...">
-        <button type="submit">Pôr na fila</button>
-      </form>
+      <div class="section">
+        <div class="label">Pôr na fila por link do YouTube</div>
+        <form class="row" id="linkForm">
+          <input type="text" id="link" placeholder="https://youtu.be/...">
+          <button type="submit">Pôr na fila</button>
+        </form>
+      </div>
 
-      <div class="label" style="margin-top:20px">Na TV</div>
-      <label class="check"><input type="checkbox" id="useCountdown" checked> Mostrar "Próximo a cantar" com contagem de 10 s</label>
-      <button class="ghost" id="clearQueue">Esvaziar fila</button>
+      <div class="section admin-only">
+        <div class="label">Na TV</div>
+        <label class="check"><input type="checkbox" id="useCountdown" checked> Mostrar "Próximo a cantar" com contagem</label>
+        <button class="ghost" id="clearQueue">Esvaziar fila</button>
+      </div>
     </div>
 
     <div class="pane help" id="p-ajuda">
       <h2>Como funciona</h2>
-      <p>O vídeo passa na <b>TV</b>. Este aparelho é o <b>controle</b>: busca, fila e pausa. Cada TV tem o seu próprio <b>código</b> e a sua própria fila.</p>
+      <p>O vídeo passa na <b>TV</b>. Este aparelho é o <b>controle</b>. Cada TV tem o seu próprio <b>código</b> e a sua própria fila.</p>
+      <p><b>Administrador</b> (normalmente o tablet): reordena a fila, toca agora, pausa, pula e muda os ajustes. Entra com o <b>PIN</b>.<br>
+         <b>Convidados</b> (celulares): põem músicas na fila, tiram só as que colocaram e dão nota para quem cantou.</p>
 
       <h2>📺 Preparar uma TV (só uma vez)</h2>
       <ol>
         <li>Na <b>Play Store da TV</b>, instale o <b>TV Bro</b> (desenvolvedor Fedir Tsapana).</li>
         <li>Abra o TV Bro e digite o endereço:<br><code class="tvaddr"></code></li>
-        <li>No menu do TV Bro, salve como <b>favorito</b> ou <b>página inicial</b>, para não precisar digitar de novo.</li>
-        <li>Entre na sua conta do <b>YouTube</b> dentro do TV Bro. Assim o Premium vale e não aparecem anúncios.</li>
+        <li>No menu do TV Bro, salve como <b>favorito</b> ou <b>página inicial</b>.</li>
+        <li>Entre na sua conta do <b>YouTube</b> dentro do TV Bro, para o Premium valer e não aparecerem anúncios.</li>
       </ol>
-      <p class="hint">TV Samsung ou LG (sem Android): não há TV Bro, mas dá para usar o navegador que já vem na TV com o mesmo endereço. Ainda não foi testado nessas marcas.</p>
+      <p class="hint">TV Samsung ou LG (sem Android): use o navegador que já vem na TV com o mesmo endereço. Ainda não foi testado nessas marcas.</p>
+
+      <h2>🔒 Primeira vez no tablet</h2>
+      <ol>
+        <li>Conecte o tablet à TV.</li>
+        <li>Em <b>⚙ Ajustes › Administrador</b>, crie um <b>PIN de 4 números</b>. A partir daí só quem tem o PIN controla a fila.</li>
+        <li>Ainda em Ajustes, cole a <b>chave da API do YouTube</b>. Ela vai para a TV e libera a busca para os convidados.</li>
+      </ol>
 
       <h2>▶ Iniciar o karaokê</h2>
       <ol>
-        <li><b>Na TV:</b> abra o TV Bro. Aperte <b>uma seta</b> no controle remoto (para aparecer o cursor) e depois <b>OK</b>. Aparecem o código e o QR.</li>
-        <li><b>Neste aparelho:</b> toque em <b>Trocar TV</b> e digite o código que aparece na TV.</li>
+        <li><b>Na TV:</b> abra o TV Bro. Aperte <b>uma seta</b> (para aparecer o cursor) e depois <b>OK</b>. Aparecem o código e o QR.</li>
+        <li><b>No tablet:</b> toque em <b>Trocar TV</b> e digite o código da TV.</li>
         <li>Diga quem vai cantar, busque a música e toque em <b>＋ Fila</b>.</li>
-        <li>Na <b>primeira música</b>, aperte <b>OK</b> no controle da TV para ela começar. As próximas seguem sozinhas.</li>
+        <li>Na <b>primeira música</b>, aperte <b>OK</b> no controle da TV. As próximas seguem sozinhas.</li>
       </ol>
-      <p class="hint">Convidados podem apontar a câmera do celular para o QR da TV, ou para o QR do botão <b>📱 Convidar</b> aqui no controle, e entrar direto na fila.</p>
 
-      <h2>🎛 Durante a festa</h2>
+      <h2>📱 Convidados</h2>
+      <ul>
+        <li>Apontam a câmera do celular para o QR da TV ou do botão <b>📱 Convidar</b> e entram direto.</li>
+        <li>Põem músicas na fila e podem tirar <b>só as que eles colocaram</b> (marcadas como "sua").</li>
+        <li>No fim de cada música aparece a tela de <b>nota</b>: 👏 Palmas, 👏✨ Palmas vibrantes ou 👏🎆 Palmas com fogos. Cada um vota uma vez, e ninguém vota na própria música.</li>
+        <li>Os votos aparecem na TV com animação e somam no <b>🏆 Ranking</b> da noite.</li>
+      </ul>
+
+      <h2>🎛 Durante a festa (administrador)</h2>
       <ul>
         <li><b>⏯ / ⏮ / ⏭</b>: pausar, recomeçar ou pular a música.</li>
         <li>Na fila: <b>▲ ▼</b> mudam a ordem, <b>▶</b> toca agora, <b>✕</b> tira da fila.</li>
-        <li>Entre um cantor e outro a TV mostra <b>"Próximo a cantar"</b> por 10 s. Dá para desligar em ⚙ Ajustes.</li>
-        <li>Se um vídeo não puder tocar fora do YouTube, a TV avisa e pula para o próximo.</li>
-        <li>Se este aparelho apagar a tela, a música continua na TV. Ele reconecta sozinho quando voltar.</li>
+        <li>Entre um cantor e outro a TV mostra "Próximo a cantar" e o ranking.</li>
+        <li>Se este aparelho apagar a tela, a música continua na TV. Ele reconecta sozinho.</li>
       </ul>
 
       <h2>⏹ Encerrar</h2>
       <ul>
-        <li><b>Na TV:</b> aperte <b>Home</b> ou <b>Voltar</b> no controle remoto para sair do TV Bro. A música para.</li>
+        <li><b>Na TV:</b> aperte <b>Home</b> ou <b>Voltar</b> no controle remoto para sair do TV Bro.</li>
         <li><b>Neste aparelho:</b> é só fechar o app.</li>
-        <li>A fila fica guardada na TV para a próxima vez. Para começar do zero: ⚙ Ajustes › <b>Esvaziar fila</b>.</li>
+        <li>A fila e o ranking ficam guardados na TV. Para começar do zero: <b>Esvaziar fila</b> e <b>Zerar ranking</b>.</li>
       </ul>
 
       <h2>🔁 Trocar de TV</h2>
-      <p>Toque em <b>Trocar TV</b> e digite o código da outra TV. Para voltar, faça o mesmo com o código da primeira.</p>
+      <p>Toque em <b>Trocar TV</b> e digite o código da outra TV. Cada TV tem o seu PIN de administrador.</p>
 
       <h2>❗ Problemas comuns</h2>
       <ul>
         <li><b>"TV não encontrada"</b>: confira se a página está aberta na TV e se o código está certo.</li>
+        <li><b>Fica em "Conectando…"</b>: veja a mensagem embaixo do botão. Se falar em "servidor de encontro", desative o bloqueador de anúncios do navegador (no Samsung Internet: menu › Bloqueadores) ou use o Chrome.</li>
         <li><b>O vídeo fica parado no ▶</b>: aperte OK no controle da TV.</li>
         <li><b>A TV diz "código aberto em outra aba"</b>: feche as outras abas do TV Bro.</li>
-        <li><b>A busca não funciona</b>: cole a chave da API do YouTube em ⚙ Ajustes.</li>
+        <li><b>A busca não funciona</b>: o administrador precisa colar a chave da API em ⚙ Ajustes.</li>
+        <li><b>Esqueci o PIN</b>: no TV Bro, limpe os dados do site (isso também apaga a fila e o ranking daquela TV).</li>
       </ul>
 
       <button class="primary" id="helpConnect" style="width:100%;margin-top:10px">Conectar a uma TV</button>
     </div>
   </aside>
-</div>
-<div class="connect" id="invite" hidden>
-  <div class="box">
-    <h1>📱 Entre no karaokê</h1>
-    <p class="hint">Aponte a câmera do celular para o código abaixo.</p>
-    <div id="inviteQr"></div>
-    <p class="hint">Ou abra <b id="inviteUrl"></b> e digite o código:</p>
-    <div class="invcode" id="inviteCode"></div>
-    <button class="primary" id="inviteClose" style="width:100%;font-size:18px;margin-top:14px">Fechar</button>
-  </div>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -282,38 +362,46 @@ ol.steps li{margin-bottom:6px}
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
 
+  // identidade deste aparelho (para "minhas músicas" e um voto por música)
+  let device = store.get('device', '');
+  if (!device) { device = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store.set('device', device); }
+
   let favs = store.get('favs', []);
   let apiKey = store.get('apiKey', '');
-  let tv = null;                    // último estado recebido da TV
-  let tvAt = 0;                     // quando chegou (para a contagem)
-  let peer = null, conn = null, connected = false, retryT = null, seq = 0;
+  let pins = store.get('pins', {});           // PIN guardado por código de TV
+  let tv = null, tvAt = 0;
+  let peer = null, conn = null, connected = false, retryT = null, seq = 0, authed = false;
   const pending = {};
 
   const params = new URLSearchParams(location.search);
   let room = (params.get('sala') || store.get('room', '') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   if (params.get('sala')) { store.set('room', room); history.replaceState(null, '', location.pathname); }
 
+  const isAdmin = () => !!tv && (!tv.hasPin || authed);
+
   // ---------- toast ----------
   let toastT;
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3000);
+    clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200);
   }
 
-  // ---------- conexão com a TV ----------
-  const tvPage = location.href.replace(/[?#].*$/, '').replace(/index\.html$/, '') + 'tv.html';
-  $('#tvUrl').textContent = tvPage.replace(/^https?:\/\//, '');
-  document.querySelectorAll('.tvaddr').forEach(el => el.textContent = tvPage.replace(/^https?:\/\//, ''));
-
+  // ---------- abas ----------
   function openTab(name) {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
     document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
   }
-  $('#openHelp').onclick = () => { $('#connect').hidden = true; openTab('ajuda'); };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 
-  function setConn(state, txt) {
+  // ---------- conexão com a TV (com diagnóstico de etapas) ----------
+  const tvPage = location.href.replace(/[?#].*$/, '').replace(/index\.html$/, '') + 'tv.html';
+  $('#tvUrl').textContent = tvPage.replace(/^https?:\/\//, '');
+  document.querySelectorAll('.tvaddr').forEach(el => el.textContent = tvPage.replace(/^https?:\/\//, ''));
+
+  function setConn(state, html, msg) {
     $('#dot').className = 'dot ' + (state === 'on' ? 'on' : state === 'err' ? 'err' : '');
-    $('#connTxt').innerHTML = txt;
+    $('#connTxt').innerHTML = html;
+    if (!$('#connect').hidden) $('#connMsg').textContent = msg || html.replace(/<[^>]+>/g, '');
   }
   function showConnect(msg) {
     $('#connect').hidden = false;
@@ -322,23 +410,36 @@ ol.steps li{margin-bottom:6px}
   }
   function retry(ms) { clearTimeout(retryT); retryT = setTimeout(connect, ms || 3000); }
 
+  let openT;
   function connect() {
     clearTimeout(retryT);
     if (!room) { showConnect(); return; }
-    if (typeof Peer === 'undefined') { setConn('err', 'Sem internet para conectar.'); retry(5000); return; }
-    setConn('', `Conectando à TV <b>${esc(room)}</b>…`);
+    if (typeof Peer === 'undefined') {
+      setConn('err', 'Não carregou a biblioteca de conexão.', 'Não carregou a biblioteca de conexão (sem internet ou bloqueada).');
+      retry(5000); return;
+    }
     if (!peer || peer.destroyed) {
+      setConn('', `Etapa 1/2: ligando ao servidor de encontro…`);
       peer = new Peer({ debug: 0 });
-      peer.on('open', openConn);
+      clearTimeout(openT);
+      openT = setTimeout(() => {
+        if (peer && !peer.open) {
+          setConn('err', 'Não consegui falar com o servidor de encontro.',
+            'Etapa 1/2 falhou: não consegui falar com o servidor de encontro (0.peerjs.com). Se houver bloqueador de anúncios no navegador, desative-o para este site ou use o Chrome.');
+          try { peer.destroy(); } catch {}
+          peer = null; retry(5000);
+        }
+      }, 12000);
+      peer.on('open', () => { clearTimeout(openT); openConn(); });
       peer.on('disconnected', () => setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000));
       peer.on('error', e => {
         if (e.type === 'peer-unavailable') {
-          setConn('err', `TV <b>${esc(room)}</b> não encontrada. A tela está aberta na TV?`);
-          if (!tv) showConnect('Não achei essa TV. Confira o código e se a página está aberta na TV.');
+          setConn('err', `TV <b>${esc(room)}</b> não encontrada.`,
+            `A TV ${room} não está online. Confira o código e se a tela do karaokê está aberta na TV.`);
           retry(4000);
         } else {
-          setConn('err', 'Sem conexão. Tentando de novo…');
-          if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) {
+          setConn('err', 'Sem conexão. Tentando de novo…', `Erro de conexão (${e.type}). Tentando de novo…`);
+          if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) {
             try { peer.destroy(); } catch {}
             peer = null;
           }
@@ -353,16 +454,29 @@ ol.steps li{margin-bottom:6px}
   }
   function openConn() {
     try { conn && conn.close(); } catch {}
+    setConn('', `Etapa 2/2: ligando direto na TV <b>${esc(room)}</b>…`);
     const c = peer.connect(PREFIX + room.toLowerCase(), { reliable: true });
     conn = c;
-    const timeout = setTimeout(() => { if (conn === c && !c.open) { try { c.close(); } catch {} retry(1000); } }, 10000);
-    c.on('open', () => {
+    const timeout = setTimeout(() => {
+      if (conn === c && !c.open) {
+        try { c.close(); } catch {}
+        setConn('err', 'A ligação direta com a TV não fechou.',
+          'Etapa 2/2 falhou: achei a TV, mas a ligação direta não fechou. Confira se este aparelho está no mesmo Wi-Fi da TV. Tentando de novo…');
+        retry(2000);
+      }
+    }, 15000);
+    c.on('open', async () => {
       clearTimeout(timeout);
       if (conn !== c) return;
       connected = true;
       store.set('room', room);
       $('#connect').hidden = true;
       setConn('on', `Conectado à TV <b>${esc(room)}</b>`);
+      const r = await cmd('hello', { device, pin: pins[room] || '' });
+      authed = !!r.auth;
+      if (pins[room] && !r.auth) { delete pins[room]; store.set('pins', pins); }
+      applyRole();
+      syncKey();
     });
     c.on('data', onData);
     c.on('close', () => {
@@ -379,17 +493,17 @@ ol.steps li{margin-bottom:6px}
     else if (m.type === 'reply') { const p = pending[m.id]; if (p) { delete pending[m.id]; p(m); } }
     else if (m.type === 'toast') toast(m.msg);
   }
-  function cmd(action, data) {
+  function cmd(action, data, ms) {
     if (!conn || !conn.open) { toast('Sem conexão com a TV.'); return Promise.resolve({ error: 'offline' }); }
     const id = ++seq;
     conn.send({ type: 'cmd', id, action, ...(data || {}) });
     return new Promise(res => {
       pending[id] = res;
-      setTimeout(() => { if (pending[id]) { delete pending[id]; res({ error: 'A TV não respondeu.' }); } }, 6000);
+      setTimeout(() => { if (pending[id]) { delete pending[id]; res({ error: 'A TV não respondeu.' }); } }, ms || 6000);
     });
   }
-  async function cmdT(action, data) {
-    const r = await cmd(action, data);
+  async function cmdT(action, data, ms) {
+    const r = await cmd(action, data, ms);
     if (r.error && r.error !== 'offline') toast(r.error);
     return r;
   }
@@ -398,40 +512,83 @@ ol.steps li{margin-bottom:6px}
     e.preventDefault();
     const v = $('#codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (v.length !== 6) { $('#connMsg').textContent = 'O código tem 6 letras/números.'; return; }
-    room = v; tv = null; connected = false;
+    room = v; tv = null; connected = false; authed = false;
     $('#connMsg').textContent = 'Conectando…';
     connect();
   };
   $('#bChange').onclick = () => showConnect();
   $('#helpConnect').onclick = () => showConnect();
-
-  // Convite: QR com o link do controle já com o código desta TV.
-  $('#bInvite').onclick = () => {
-    if (!room) { toast('Conecte-se a uma TV primeiro.'); return; }
-    const base = location.href.replace(/[?#].*$/, '').replace(/index\.html$/, '');
-    const url = base + '?sala=' + room;
-    $('#inviteUrl').textContent = base.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    $('#inviteCode').textContent = room;
-    $('#inviteQr').innerHTML = '';
-    try { new QRCode($('#inviteQr'), { text: url, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M }); }
-    catch { $('#inviteQr').hidden = true; }
-    $('#invite').hidden = false;
-  };
-  $('#inviteClose').onclick = () => { $('#invite').hidden = true; };
+  $('#openHelp').onclick = () => { $('#connect').hidden = true; openTab('ajuda'); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !connected) connect(); });
 
+  // ---------- papéis ----------
+  function applyRole() {
+    const admin = isAdmin();
+    document.body.classList.toggle('guest', !admin);
+    const tag = $('#roleTag');
+    tag.textContent = admin ? 'Administrador' : 'Convidado';
+    tag.className = 'role' + (admin ? ' admin' : '');
+    $('#pinBanner').hidden = !(tv && !tv.hasPin);
+    renderAdmin();
+    renderTV(true);
+  }
+  let adminSig = '';
+  function renderAdmin() {
+    const box = $('#adminBox');
+    const sig = !tv ? 'none' : (!tv.hasPin ? 'nopin' : (authed ? 'admin' : 'guest'));
+    if (sig === adminSig) return;           // não redesenha à toa (apagaria o que está sendo digitado)
+    adminSig = sig;
+    if (!tv) { box.innerHTML = '<p class="hint">Conecte-se a uma TV.</p>'; return; }
+    if (!tv.hasPin) {
+      box.innerHTML = `<p class="hint">Crie um PIN de 4 números. Depois disso, só quem tiver o PIN reordena, pula e muda ajustes.</p>
+        <form class="row" id="pinForm"><input type="tel" id="pinIn" inputmode="numeric" maxlength="4" placeholder="PIN (4 números)" autocomplete="off">
+        <button class="primary" type="submit">Criar PIN</button></form>`;
+    } else if (authed) {
+      box.innerHTML = `<p>✅ Você é o <b>administrador</b> desta TV.</p>
+        <form class="row" id="pinForm"><input type="tel" id="pinIn" inputmode="numeric" maxlength="4" placeholder="Novo PIN (4 números)" autocomplete="off">
+        <button type="submit">Trocar PIN</button></form>
+        <button class="ghost" id="logoutBtn" style="width:100%">Sair do modo administrador neste aparelho</button>`;
+    } else {
+      box.innerHTML = `<p class="hint">Você está como <b>convidado</b>. Para administrar, digite o PIN.</p>
+        <form class="row" id="loginForm"><input type="tel" id="loginIn" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off">
+        <button class="primary" type="submit">Entrar</button></form>`;
+    }
+    const pf = $('#pinForm');
+    if (pf) pf.onsubmit = async e => {
+      e.preventDefault();
+      const pin = $('#pinIn').value.trim();
+      if (!/^\d{4}$/.test(pin)) { toast('O PIN precisa ter 4 números.'); return; }
+      const r = await cmdT('setpin', { pin });
+      if (r.ok) { pins[room] = pin; store.set('pins', pins); authed = true; toast('🔒 PIN salvo. Você é o administrador.'); applyRole(); }
+    };
+    const lf = $('#loginForm');
+    if (lf) lf.onsubmit = async e => {
+      e.preventDefault();
+      const pin = $('#loginIn').value.trim();
+      const r = await cmdT('login', { pin });
+      if (r.ok) { pins[room] = pin; store.set('pins', pins); authed = true; toast('✅ Você é o administrador.'); applyRole(); syncKey(); }
+    };
+    const lo = $('#logoutBtn');
+    if (lo) lo.onclick = async () => {
+      await cmd('logout');
+      delete pins[room]; store.set('pins', pins); authed = false; applyRole();
+    };
+  }
+  // O administrador envia a chave para a TV, que faz as buscas dos convidados.
+  async function syncKey() { if (isAdmin() && apiKey && tv && !tv.hasKey) await cmd('setkey', { key: apiKey }); }
+
   // ---------- estado da TV ----------
-  let countT;
-  function renderTV() {
+  let countT, lastHasPin = null;
+  function renderTV(fromRole) {
     if (!tv) return;
+    if (!fromRole && lastHasPin !== tv.hasPin) { lastHasPin = tv.hasPin; applyRole(); return; }
+    const admin = isAdmin();
     const cur = tv.current;
     clearInterval(countT);
     $('#nextBox').hidden = tv.phase !== 'next';
     if (tv.phase === 'next' && tv.queue[0]) {
       const end = tvAt + tv.remaining;
-      const tick = () => {
-        $('#nowLbl').textContent = `Próximo a cantar · começa em ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} s`;
-      };
+      const tick = () => { $('#nowLbl').textContent = `Próximo a cantar · começa em ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} s`; };
       tick(); countT = setInterval(tick, 500);
       $('#nowWho').textContent = '🎤 ' + tv.queue[0].singer;
       $('#nowTitle').textContent = tv.queue[0].title;
@@ -442,25 +599,31 @@ ol.steps li{margin-bottom:6px}
     } else {
       $('#nowLbl').textContent = 'Tocando agora';
       $('#nowWho').textContent = '';
-      $('#nowTitle').textContent = tv.queue.length ? 'Toque em ⏭ para começar a fila' : 'Nada tocando';
+      $('#nowTitle').textContent = tv.queue.length ? (admin ? 'Toque em ⏭ para começar a fila' : 'Aguardando o administrador começar') : 'Nada tocando';
     }
     $('#bPlay').textContent = tv.playing ? '⏸ Pausar' : '▶ Tocar';
     $('#useCountdown').checked = tv.countdown;
 
     const q = tv.queue;
     $('#qTitle').textContent = q.length ? `Fila · ${q.length} música(s)` : 'Fila';
-    $('#queue').innerHTML = q.length ? q.map((v, i) => `
-      <div class="item">
+    $('#queue').innerHTML = q.length ? q.map((v, i) => {
+      const mine = v.by && v.by === device;
+      const acts = admin
+        ? `<button data-a="up" data-k="${esc(v.key)}" title="Subir">▲</button>
+           <button data-a="down" data-k="${esc(v.key)}" title="Descer">▼</button>
+           <button data-a="playnow" data-k="${esc(v.key)}" title="Tocar agora">▶</button>
+           <button data-a="remove" data-k="${esc(v.key)}" title="Remover">✕</button>`
+        : (mine ? `<button data-a="remove" data-k="${esc(v.key)}" title="Tirar da fila">✕</button>` : '');
+      return `<div class="item">
         <img src="${esc(v.thumb)}" alt="" loading="lazy">
-        <div class="meta"><div class="who">${i + 1}. 🎤 ${esc(v.singer)}</div><div class="t">${esc(v.title)}</div></div>
-        <div class="acts">
-          <button data-a="up" data-k="${esc(v.key)}" title="Subir">▲</button>
-          <button data-a="down" data-k="${esc(v.key)}" title="Descer">▼</button>
-          <button data-a="playnow" data-k="${esc(v.key)}" title="Tocar agora">▶</button>
-          <button data-a="remove" data-k="${esc(v.key)}" title="Remover">✕</button>
-        </div>
-      </div>`).join('') : '<div class="empty">A fila está vazia. Busque uma música ao lado.</div>';
+        <div class="meta"><div class="who">${i + 1}. 🎤 ${esc(v.singer)}${mine ? '<span class="mine">sua</span>' : ''}</div><div class="t">${esc(v.title)}</div></div>
+        <div class="acts">${acts}</div>
+      </div>`;
+    }).join('') : '<div class="empty">A fila está vazia. Busque uma música.</div>';
     renderChips();
+    renderRanking();
+    renderVote();
+    if (!fromRole) renderAdmin();
   }
   $('#queue').onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
@@ -468,7 +631,46 @@ ol.steps li{margin-bottom:6px}
     cmdT(b.dataset.a, { key: b.dataset.k });
   };
 
-  // ---------- controles ----------
+  // ---------- votação ----------
+  let votedKey = store.get('votedKey', ''), dismissedKey = '', voteTick;
+  function renderVote() {
+    const v = tv && tv.vote, m = $('#voteModal');
+    clearInterval(voteTick);
+    const show = v && v.key !== votedKey && v.key !== dismissedKey && v.by !== device;
+    if (!show) { m.hidden = true; return; }
+    $('#vSinger').textContent = v.singer;
+    $('#vSong').textContent = v.title;
+    const end = tvAt + v.remaining;
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      $('#vTime').textContent = `Votação fecha em ${s} s`;
+      if (s <= 0) { m.hidden = true; clearInterval(voteTick); }
+    };
+    tick(); voteTick = setInterval(tick, 500);
+    m.hidden = false;
+  }
+  document.querySelectorAll('.vbtn').forEach(b => b.onclick = async () => {
+    const v = tv && tv.vote; if (!v) return;
+    votedKey = v.key; store.set('votedKey', votedKey);
+    $('#voteModal').hidden = true;
+    const r = await cmdT('vote', { key: v.key, kind: b.dataset.kind });
+    if (r.ok) toast({ p: '👏 Palmas enviadas!', v: '👏✨ Palmas vibrantes enviadas!', f: '👏🎆 Palmas com fogos enviadas!' }[b.dataset.kind]);
+  });
+  $('#vSkip').onclick = () => { if (tv && tv.vote) dismissedKey = tv.vote.key; $('#voteModal').hidden = true; };
+
+  // ---------- ranking ----------
+  function renderRanking() {
+    const list = (tv && tv.ranking) || [];
+    const medal = ['🥇', '🥈', '🥉'];
+    $('#ranking').innerHTML = list.length ? list.map((r, i) => `
+      <div class="rk"><div class="pos">${medal[i] || (i + 1) + 'º'}</div>
+        <div class="nm">${esc(r.singer)}<div class="det">${r.songs} música(s) · 👏 ${r.p} · ✨ ${r.v} · 🎆 ${r.f}</div></div>
+        <div class="pts">${r.points}</div></div>`).join('')
+      : '<div class="empty">Ainda sem notas. No fim de cada música, quem estiver conectado pode votar.</div>';
+  }
+  $('#resetRank').onclick = () => { if (confirm('Zerar o ranking da noite?')) cmdT('resetranking'); };
+
+  // ---------- controles do administrador ----------
   $('#bPlay').onclick = () => cmdT(tv && tv.playing ? 'pause' : 'play');
   $('#bRestart').onclick = () => cmdT('restart');
   $('#bNext').onclick = () => cmdT('next');
@@ -477,8 +679,18 @@ ol.steps li{margin-bottom:6px}
   $('#useCountdown').onchange = e => cmdT('settings', { countdown: e.target.checked });
   $('#clearQueue').onclick = () => { if (confirm('Esvaziar toda a fila?')) cmdT('clear'); };
 
-  // ---------- abas ----------
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+  // ---------- convite ----------
+  $('#bInvite').onclick = () => {
+    if (!room) { toast('Conecte-se a uma TV primeiro.'); return; }
+    const base = location.href.replace(/[?#].*$/, '').replace(/index\.html$/, '');
+    $('#inviteUrl').textContent = base.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    $('#inviteCode').textContent = room;
+    $('#inviteQr').innerHTML = '';
+    try { new QRCode($('#inviteQr'), { text: base + '?sala=' + room, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M }); }
+    catch { $('#inviteQr').hidden = true; }
+    $('#invite').hidden = false;
+  };
+  $('#inviteClose').onclick = () => { $('#invite').hidden = true; };
 
   // ---------- cantores ----------
   const singerInput = $('#singer');
@@ -495,30 +707,33 @@ ol.steps li{margin-bottom:6px}
     singerInput.value = b.dataset.s; store.set('lastSinger', b.dataset.s); renderChips();
   };
 
-  // ---------- busca ----------
+  // ---------- busca (direto com a chave deste aparelho, ou pela TV) ----------
   let lastResults = [];
   $('#searchForm').onsubmit = async e => {
     e.preventDefault();
     const q = $('#q').value.trim(); if (!q) return;
-    if (!apiKey) { toast('Cole a chave da API na aba ⚙ Ajustes para buscar.'); return; }
-    const term = $('#addKaraoke').checked ? q + ' karaoke' : q;
+    const k = $('#addKaraoke').checked;
     $('#results').innerHTML = '<div class="empty">Buscando…</div>';
     try {
-      const url = 'https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({
-        part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: '20', q: term, key: apiKey,
-        regionCode: 'BR', relevanceLanguage: 'pt'
-      });
-      const data = await (await fetch(url)).json();
-      if (data.error) throw new Error(data.error.message);
-      lastResults = (data.items || []).filter(it => it.id && it.id.videoId).map(it => ({
-        id: it.id.videoId,
-        title: decode(it.snippet.title),
-        channel: decode(it.snippet.channelTitle),
-        thumb: `https://i.ytimg.com/vi/${it.id.videoId}/mqdefault.jpg`
-      }));
+      if (apiKey) {
+        const url = 'https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({
+          part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: '20', q: k ? q + ' karaoke' : q, key: apiKey,
+          regionCode: 'BR', relevanceLanguage: 'pt'
+        });
+        const data = await (await fetch(url)).json();
+        if (data.error) throw new Error(data.error.message);
+        lastResults = (data.items || []).filter(it => it.id && it.id.videoId).map(it => ({
+          id: it.id.videoId, title: decode(it.snippet.title), channel: decode(it.snippet.channelTitle),
+          thumb: `https://i.ytimg.com/vi/${it.id.videoId}/mqdefault.jpg`
+        }));
+      } else {
+        const r = await cmd('search', { q, k }, 15000);
+        if (r.error) throw new Error(r.error === 'offline' ? 'Sem conexão com a TV.' : r.error);
+        lastResults = r.items || [];
+      }
       renderResults();
     } catch (err) {
-      $('#results').innerHTML = `<div class="empty">Erro na busca: ${esc(err.message)}</div>`;
+      $('#results').innerHTML = `<div class="empty">${esc(err.message)}</div>`;
     }
   };
   const isFav = id => favs.some(f => f.id === id);
@@ -550,7 +765,6 @@ ol.steps li{margin-bottom:6px}
   }
   $('#results').onclick = listClick(() => lastResults, renderResults);
   $('#favs').onclick = listClick(() => favs);
-
   function toggleFav(v) {
     const { id, title, channel, thumb } = v;
     const was = isFav(id);
@@ -558,10 +772,9 @@ ol.steps li{margin-bottom:6px}
     store.set('favs', favs); renderFavs();
     toast(was ? 'Removida das favoritas' : '⭐ Adicionada às favoritas');
   }
-
   async function addToQueue(v) {
     const singer = singerInput.value.trim();
-    if (!singer) { toast('Digite primeiro o nome de quem vai cantar.'); singerInput.focus(); return; }
+    if (!singer) { toast('Digite primeiro o nome de quem vai cantar.'); openTab('busca'); singerInput.focus(); return; }
     const r = await cmdT('add', { singer, item: { id: v.id, title: v.title, channel: v.channel } });
     if (r.ok) toast(`🎶 ${singer} entrou na fila (${r.position}º)`);
   }
@@ -584,13 +797,17 @@ ol.steps li{margin-bottom:6px}
     $('#link').value = '';
   };
 
-  // ---------- ajustes ----------
+  // ---------- chave da API ----------
   $('#apiKey').value = apiKey;
-  $('#saveKey').onclick = () => { apiKey = $('#apiKey').value.trim(); store.set('apiKey', apiKey); toast(apiKey ? 'Chave salva neste aparelho.' : 'Chave removida.'); };
+  $('#saveKey').onclick = async () => {
+    apiKey = $('#apiKey').value.trim(); store.set('apiKey', apiKey);
+    if (isAdmin()) await cmd('setkey', { key: apiKey });
+    toast(apiKey ? 'Chave salva aqui e na TV. A busca está liberada para todos.' : 'Chave removida.');
+  };
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  renderFavs(); renderChips();
+  renderFavs(); renderChips(); renderRanking(); renderAdmin();
   $('#queue').innerHTML = '<div class="empty">Conecte-se à TV para ver a fila.</div>';
   connect();
 })();

@@ -25,26 +25,55 @@ html,body{margin:0;height:100%;background:#000;color:var(--text);overflow:hidden
 #qr{background:#fff;padding:1.4vh;border-radius:1.4vh;line-height:0}
 #qr img,#qr canvas{width:24vh!important;height:24vh!important}
 .singer{color:var(--accent2);font-size:10vh;font-weight:900;line-height:1.05}
-.count{font-size:15vh;font-weight:900;color:var(--accent);line-height:1}
+.count{font-size:13vh;font-weight:900;color:var(--accent);line-height:1}
 button{font:inherit;font-size:4vh;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:2vh;padding:2.4vh 5vh;cursor:pointer;
   outline:none;box-shadow:0 0 0 .6vh transparent}
 button:focus{box-shadow:0 0 0 .6vh #fff}
-.status{position:fixed;right:2vw;bottom:2vh;z-index:9;font-size:2vh;color:var(--muted);background:#000a;padding:.8vh 1.6vh;border-radius:99px}
+.status{position:fixed;right:2vw;bottom:2vh;z-index:9;font-size:2vh;color:var(--muted);background:#000a;padding:.8vh 1.6vh;border-radius:99px;transition:opacity .6s}
 .status .dot{display:inline-block;width:1.4vh;height:1.4vh;border-radius:50%;background:#888;margin-right:.8vh;vertical-align:middle}
 .status.on .dot{background:var(--ok)}
 .status.err .dot{background:var(--accent)}
-.pill{position:fixed;left:3vw;top:4vh;z-index:6;background:#000b;border-radius:2vh;padding:1.6vh 3vh;font-size:3.6vh;font-weight:700;
-  transition:opacity .6s}
+.status.hide{opacity:0}
+.pill{position:fixed;left:3vw;top:4vh;z-index:6;background:#000b;border-radius:2vh;padding:1.6vh 3vh;font-size:3.6vh;font-weight:700;transition:opacity .6s}
 .pill small{display:block;color:var(--muted);font-size:2.4vh;font-weight:500;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill[hidden]{display:none}
 .toast{position:fixed;left:50%;top:4vh;transform:translateX(-50%);z-index:10;background:#000d;padding:1.6vh 3vh;border-radius:1.6vh;font-size:3vh}
 .toast[hidden]{display:none}
 .queueinfo{color:var(--muted);font-size:2.6vh}
-.status.hide{opacity:0;transition:opacity .6s}
 .okhint{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);z-index:7;background:var(--accent);color:#fff;
   font-size:4vh;font-weight:800;padding:2vh 4vh;border-radius:2vh;box-shadow:0 1vh 4vh #0008;animation:pulse 1.4s infinite}
 .okhint[hidden]{display:none}
 @keyframes pulse{50%{transform:translateX(-50%) scale(1.05)}}
+
+/* votação */
+.votebar{position:fixed;left:50%;top:3vh;transform:translateX(-50%);z-index:9;background:#000d;border:.3vh solid var(--accent2);
+  border-radius:2.4vh;padding:1.6vh 3.4vh;font-size:3.4vh;font-weight:800;display:flex;gap:3vh;align-items:center;white-space:nowrap}
+.votebar[hidden]{display:none}
+.votebar .who{color:var(--accent2)}
+.votebar .n{font-variant-numeric:tabular-nums}
+.votebar .t{color:var(--muted);font-weight:600}
+.result{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;background:#0d0b14ee;border:.4vh solid var(--accent2);
+  border-radius:3vh;padding:4vh 7vh;text-align:center;animation:pop .5s ease-out}
+.result[hidden]{display:none}
+.result .big{font-size:8vh;font-weight:900;color:var(--accent2);line-height:1.1}
+.result .det{font-size:3.4vh;margin-top:1.4vh}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.6);opacity:0}}
+.rank{background:#0008;border-radius:2vh;padding:1.6vh 3vh;min-width:40vh;text-align:left}
+.rank[hidden]{display:none}
+.rank h3{margin:0 0 1vh;font-size:3vh;color:var(--accent2)}
+.rank ol{margin:0;padding-left:4vh;font-size:2.8vh}
+.rank li{margin:.4vh 0}
+.rank li b{color:var(--accent2);float:right;margin-left:3vh}
+.row2{display:flex;gap:4vw;align-items:center;justify-content:center}
+
+/* animações */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.fx{position:absolute;font-size:7vh;will-change:transform,opacity;line-height:1}
+.rise{animation:rise var(--d,2.6s) ease-out forwards}
+@keyframes rise{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:1}
+  100%{transform:translate(var(--dx,0),-75vh) scale(var(--s,1.3)) rotate(var(--r,0deg));opacity:0}}
+.burst{animation:burst var(--d,1.7s) cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes burst{0%{transform:translate(0,0) scale(.3);opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}
 </style>
 </head>
 <body>
@@ -66,15 +95,22 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     </div>
   </div>
   <div class="queueinfo" id="idleInfo">Busque uma música no controle e coloque na fila.</div>
+  <div class="rank" id="rankIdle" hidden></div>
 </div>
 
 <div class="ov" id="ovNext" hidden>
   <div class="sub">Próximo a cantar</div>
   <div class="singer" id="nxSinger"></div>
   <div class="sub" id="nxSong"></div>
-  <div class="count" id="nxCount"></div>
+  <div class="row2">
+    <div class="count" id="nxCount"></div>
+    <div class="rank" id="rankNext" hidden></div>
+  </div>
 </div>
 
+<div id="fx"></div>
+<div class="votebar" id="voteBar" hidden></div>
+<div class="result" id="result" hidden></div>
 <div class="pill" id="pill" hidden></div>
 <div class="okhint" id="okHint" hidden>▶ Aperte OK no controle da TV para começar</div>
 <div class="toast" id="toast" hidden></div>
@@ -86,7 +122,13 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
 (() => {
   const PREFIX = 'karaokecasa-v1-';
   const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const COUNTDOWN = 10;
+  const COUNTDOWN = 10;       // s de "Próximo a cantar"
+  const VOTE_SECS = 15;       // s de votação
+  const MIN_PLAYED = 20;      // s cantados para abrir votação
+  const POINTS = { p: 1, v: 2, f: 3 };
+  const ADMIN_ONLY = new Set(['up', 'down', 'playnow', 'next', 'go', 'skip', 'pause', 'play', 'restart',
+                              'clear', 'settings', 'resetranking', 'setkey']);
+
   const store = {
     get(k, d) { try { const v = localStorage.getItem('kktv_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('kktv_' + k, JSON.stringify(v)); } catch {} }
@@ -94,27 +136,40 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   const $ = s => document.querySelector(s);
   const genCode = () => Array.from({ length: 6 }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  // ---------- estado (a TV é a dona da fila) ----------
+  // ---------- estado (a TV é a dona de tudo) ----------
   let code = store.get('code', '') || genCode();
   store.set('code', code);
   const saved = store.get('state', {});
   const st = {
     queue: saved.queue || [], singers: saved.singers || [], countdown: saved.countdown !== false,
-    current: null, phase: 'idle', nextAt: 0, playing: false
+    pin: saved.pin || '', apiKey: saved.apiKey || '', ranking: saved.ranking || {},
+    current: null, phase: 'idle', nextAt: 0, playing: false, vote: null
   };
   let activated = false, player = null, ready = false, timer = null, peer = null, idRetries = 0;
-  const conns = new Set();
+  const conns = new Map();   // conexão -> { device, auth, fails }
 
-  function save() { store.set('state', { queue: st.queue, singers: st.singers, countdown: st.countdown }); }
+  const isAdmin = ci => !st.pin || ci.auth;
+  function save() {
+    store.set('state', { queue: st.queue, singers: st.singers, countdown: st.countdown,
+                         pin: st.pin, apiKey: st.apiKey, ranking: st.ranking });
+  }
+  function rankingList() {
+    return Object.values(st.ranking).sort((a, b) => b.points - a.points);
+  }
   function pub() {
+    const v = st.vote;
     return {
       queue: st.queue, singers: st.singers, countdown: st.countdown, current: st.current, phase: st.phase,
-      playing: st.playing, remaining: st.phase === 'next' ? Math.max(0, st.nextAt - Date.now()) : 0, code
+      playing: st.playing, remaining: st.phase === 'next' ? Math.max(0, st.nextAt - Date.now()) : 0, code,
+      hasPin: !!st.pin, hasKey: !!st.apiKey, ranking: rankingList(),
+      vote: v ? { key: v.key, singer: v.singer, title: v.title, by: v.by, counts: v.counts,
+                  remaining: Math.max(0, v.endsAt - Date.now()) } : null
     };
   }
   function send(c, msg) { try { if (c.open) c.send(msg); } catch {} }
-  function broadcast(msg) { conns.forEach(c => send(c, msg)); }
+  function broadcast(msg) { conns.forEach((_, c) => send(c, msg)); }
   function changed() { save(); render(); broadcast({ type: 'state', state: pub() }); }
 
   // ---------- fluxo das músicas ----------
@@ -129,18 +184,22 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   }
   function advance() {
     clearTimeout(timer); timer = null;
+    const fin = st.current;
+    let played = 0;
+    try { played = ready ? player.getCurrentTime() : 0; } catch {}
+    if (fin && played >= MIN_PLAYED) startVote(fin);
     st.current = null; st.playing = false;
     stopVideo();
     if (!st.queue.length) { st.phase = 'idle'; changed(); return; }
     if (!st.countdown) { go(); return; }
-    st.phase = 'next'; st.nextAt = Date.now() + COUNTDOWN * 1000;
-    timer = setTimeout(go, COUNTDOWN * 1000);
+    const secs = st.vote ? VOTE_SECS + 4 : COUNTDOWN;   // dá tempo de votar e ver o resultado
+    st.phase = 'next'; st.nextAt = Date.now() + secs * 1000;
+    timer = setTimeout(go, secs * 1000);
     changed();
   }
   function stopVideo() { hideOkHint(); try { ready && player.stopVideo(); } catch {} }
 
-  // O navegador da TV pode bloquear o autoplay: se o vídeo não começar sozinho,
-  // pede um OK (o cursor do TV Bro fica no meio da tela, em cima do ▶ do YouTube).
+  // O navegador da TV pode bloquear o autoplay: se o vídeo não começar sozinho, pede um OK.
   let okT, everPlayed = false;
   function loadCurrent() {
     everPlayed = false;
@@ -150,6 +209,105 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   }
   function hideOkHint() { clearTimeout(okT); $('#okHint').hidden = true; }
 
+  // ---------- votação ----------
+  let voteT, voteTick, resultT;
+  function startVote(fin) {
+    endVote(true);
+    st.vote = { key: fin.key, singer: fin.singer, title: fin.title, by: fin.by || '',
+                endsAt: Date.now() + VOTE_SECS * 1000, counts: { p: 0, v: 0, f: 0 }, voters: new Set() };
+    voteT = setTimeout(() => endVote(false), VOTE_SECS * 1000);
+    clearInterval(voteTick); voteTick = setInterval(renderVote, 500);
+    renderVote();
+  }
+  function endVote(silent) {
+    clearTimeout(voteT); clearInterval(voteTick);
+    const v = st.vote;
+    if (!v) return;
+    st.vote = null;
+    $('#voteBar').hidden = true;
+    const c = v.counts, total = c.p + c.v + c.f;
+    if (total > 0) {
+      const pts = c.p * POINTS.p + c.v * POINTS.v + c.f * POINTS.f;
+      const k = v.singer.toLowerCase();
+      const r = st.ranking[k] || (st.ranking[k] = { singer: v.singer, points: 0, songs: 0, p: 0, v: 0, f: 0 });
+      r.singer = v.singer; r.points += pts; r.songs += 1; r.p += c.p; r.v += c.v; r.f += c.f;
+      if (!silent) showResult(v.singer, pts, c);
+    }
+    changed();
+  }
+  function renderVote() {
+    const v = st.vote, bar = $('#voteBar');
+    if (!v) { bar.hidden = true; return; }
+    const s = Math.max(0, Math.ceil((v.endsAt - Date.now()) / 1000));
+    bar.innerHTML = `<span>⭐ Avalie <span class="who">${esc(v.singer)}</span> pelo celular!</span>
+      <span class="n">👏 ${v.counts.p}</span><span class="n">✨ ${v.counts.v}</span><span class="n">🎆 ${v.counts.f}</span>
+      <span class="t">${s}s</span>`;
+    bar.hidden = false;
+  }
+  function showResult(singer, pts, c) {
+    const r = $('#result');
+    r.innerHTML = `<div class="big">🎉 ${esc(singer)}: ${pts} ponto${pts === 1 ? '' : 's'}</div>
+      <div class="det">👏 ${c.p} palmas · ✨ ${c.v} palmas vibrantes · 🎆 ${c.f} palmas com fogos</div>`;
+    r.hidden = false;
+    clearTimeout(resultT); resultT = setTimeout(() => r.hidden = true, 6000);
+    if (c.f) fireworks(); else if (c.v) vibrant(); else claps();
+  }
+
+  // ---------- animações e sons ----------
+  const fx = $('#fx');
+  function spawn(ch, cls, x, y, vars) {
+    const e = document.createElement('span');
+    e.className = 'fx ' + cls; e.textContent = ch;
+    e.style.left = x + 'vw'; e.style.top = y + 'vh';
+    for (const k in vars) e.style.setProperty(k, vars[k]);
+    fx.appendChild(e);
+    e.addEventListener('animationend', () => e.remove());
+    setTimeout(() => e.remove(), 4000);
+  }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function claps() {
+    for (let i = 0; i < 7; i++) setTimeout(() => spawn('👏', 'rise', rnd(10, 90), 95,
+      { '--dx': rnd(-10, 10) + 'vw', '--r': rnd(-30, 30) + 'deg', '--d': rnd(2.2, 3) + 's' }), i * 90);
+    clapSound(4);
+  }
+  function vibrant() {
+    const set = ['👏', '✨', '🌟', '👏', '💫', '👏'];
+    for (let i = 0; i < 16; i++) setTimeout(() => spawn(set[i % set.length], 'rise', rnd(5, 95), 95,
+      { '--dx': rnd(-15, 15) + 'vw', '--r': rnd(-60, 60) + 'deg', '--s': rnd(1.4, 2) + '', '--d': rnd(2, 3) + 's' }), i * 60);
+    clapSound(9);
+  }
+  function fireworks() {
+    const set = ['✨', '🎆', '🎇', '💥', '⭐', '✨'];
+    for (let b = 0; b < 3; b++) setTimeout(() => {
+      const x = rnd(20, 80), y = rnd(20, 55);
+      spawn('🎆', 'burst', x, y, { '--dx': '0vw', '--dy': '0vh', '--d': '1.2s' });
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2, r = rnd(14, 24);
+        spawn(set[i % set.length], 'burst', x, y, { '--dx': Math.cos(a) * r + 'vw', '--dy': Math.sin(a) * r + 'vh', '--d': rnd(1.3, 1.9) + 's' });
+      }
+      boomSound();
+    }, b * 450);
+    setTimeout(vibrant, 300);
+  }
+  let ac;
+  function actx() {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {}
+    return ac;
+  }
+  function noise(dur, freq, gain, when, type) {
+    const a = actx(); if (!a) return;
+    const n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(); s.buffer = b;
+    const f = a.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq;
+    const g = a.createGain(); g.gain.value = gain;
+    s.connect(f); f.connect(g); g.connect(a.destination);
+    s.start(a.currentTime + (when || 0));
+  }
+  function clapSound(n) { for (let i = 0; i < n; i++) noise(0.11, rnd(1300, 2300), 0.45, i * 0.11 + rnd(0, 0.04)); }
+  function boomSound() { noise(1.1, 220, 1.2, 0, 'lowpass'); noise(0.5, 3000, 0.25, 0.05, 'highpass'); }
+
+  // ---------- comandos dos controles ----------
   const idx = key => st.queue.findIndex(i => i.key === key);
   function cleanItem(d) {
     d = d || {};
@@ -157,29 +315,91 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     return { id, title: String(d.title || '').slice(0, 200), channel: String(d.channel || '').slice(0, 100),
              thumb: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg` };
   }
+  async function ytSearch(q, karaoke) {
+    const url = 'https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({
+      part: 'snippet', type: 'video', videoEmbeddable: 'true', maxResults: '20',
+      q: karaoke ? q + ' karaoke' : q, key: st.apiKey, regionCode: 'BR', relevanceLanguage: 'pt'
+    });
+    const data = await (await fetch(url)).json();
+    if (data.error) throw new Error(data.error.message);
+    const dec = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+    return (data.items || []).filter(it => it.id && it.id.videoId).map(it => ({
+      id: it.id.videoId, title: dec(it.snippet.title), channel: dec(it.snippet.channelTitle),
+      thumb: `https://i.ytimg.com/vi/${it.id.videoId}/mqdefault.jpg`
+    }));
+  }
 
-  function handle(m) {
+  async function handle(m, ci) {
     const q = st.queue;
+    if (ADMIN_ONLY.has(m.action) && !isAdmin(ci)) return { error: 'Só o administrador pode fazer isso.' };
     switch (m.action) {
+      case 'hello':
+        ci.device = String(m.device || '').slice(0, 40);
+        ci.auth = !!(st.pin && m.pin && String(m.pin) === st.pin);
+        return { ok: true, admin: isAdmin(ci), auth: ci.auth };
+      case 'login':
+        if (!st.pin) return { ok: true, admin: true, auth: false };
+        if ((ci.fails || 0) >= 5) return { error: 'Muitas tentativas erradas. Reconecte para tentar de novo.' };
+        if (String(m.pin) !== st.pin) { ci.fails = (ci.fails || 0) + 1; return { error: 'PIN errado.' }; }
+        ci.auth = true; ci.fails = 0;
+        return { ok: true, admin: true, auth: true };
+      case 'logout':
+        ci.auth = false; return { ok: true, admin: isAdmin(ci), auth: false };
+      case 'setpin': {
+        if (st.pin && !ci.auth) return { error: 'Só o administrador pode trocar o PIN.' };
+        const pin = String(m.pin || '');
+        if (!/^\d{4}$/.test(pin)) return { error: 'O PIN precisa ter 4 números.' };
+        st.pin = pin; ci.auth = true;
+        conns.forEach((info, c) => { if (info !== ci) info.auth = false; });
+        changed();
+        return { ok: true, admin: true, auth: true };
+      }
+      case 'setkey':
+        st.apiKey = String(m.key || '').trim().slice(0, 100); changed(); return { ok: true };
+      case 'search':
+        if (!st.apiKey) return { error: 'A busca ainda não foi liberada pelo administrador (falta a chave da API).' };
+        try { return { ok: true, items: await ytSearch(String(m.q || '').slice(0, 100), m.k !== false) }; }
+        catch (e) { return { error: 'Erro na busca: ' + e.message }; }
       case 'add': {
         const singer = String(m.singer || '').trim().slice(0, 40);
         if (!singer) return { error: 'Informe quem vai cantar.' };
         const item = cleanItem(m.item);
         if (!/^[\w-]{11}$/.test(item.id)) return { error: 'Vídeo inválido.' };
-        q.push({ ...item, singer, key: uid() });
+        q.push({ ...item, singer, key: uid(), by: ci.device || '' });
         st.singers = [singer, ...st.singers.filter(s => s.toLowerCase() !== singer.toLowerCase())].slice(0, 12);
         if (st.phase === 'idle' && activated) advance(); else changed();
         return { ok: true, position: q.length };
       }
-      case 'up': case 'down': case 'remove': case 'playnow': {
+      case 'remove': {
+        const i = idx(m.key);
+        if (i < 0) return { error: 'Essa música não está mais na fila.' };
+        if (!isAdmin(ci) && (!ci.device || q[i].by !== ci.device)) return { error: 'Você só pode tirar as músicas que você colocou.' };
+        q.splice(i, 1);
+        if (!q.length && st.phase === 'next') { advance(); return { ok: true }; }
+        changed(); return { ok: true };
+      }
+      case 'up': case 'down': case 'playnow': {
         const i = idx(m.key);
         if (i < 0) return { error: 'Essa música não está mais na fila.' };
         if (m.action === 'up' && i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]];
         if (m.action === 'down' && i < q.length - 1) [q[i + 1], q[i]] = [q[i], q[i + 1]];
-        if (m.action === 'remove') { q.splice(i, 1); if (!q.length && st.phase === 'next') { advance(); return { ok: true }; } }
         if (m.action === 'playnow') { q.unshift(q.splice(i, 1)[0]); go(); return { ok: true }; }
         changed(); return { ok: true };
       }
+      case 'vote': {
+        const v = st.vote;
+        if (!v || v.key !== m.key) return { error: 'A votação dessa música já terminou.' };
+        if (!POINTS[m.kind]) return { error: 'Voto inválido.' };
+        const who = ci.device || ('conn-' + Math.random());
+        if (v.by && v.by === ci.device) return { error: 'Você não pode votar na sua própria música. 😉' };
+        if (v.voters.has(who)) return { error: 'Você já votou nessa música.' };
+        v.voters.add(who); v.counts[m.kind]++;
+        ({ p: claps, v: vibrant, f: fireworks })[m.kind]();
+        renderVote();
+        broadcast({ type: 'state', state: pub() });
+        return { ok: true };
+      }
+      case 'resetranking': st.ranking = {}; changed(); return { ok: true };
       case 'next': advance(); return { ok: true };
       case 'go': go(); return { ok: true };
       case 'skip': if (q.length) q.shift(); advance(); return { ok: true };
@@ -194,13 +414,23 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
 
   // ---------- tela ----------
   let countT, pillT;
+  function rankHTML() {
+    const list = rankingList().slice(0, 5);
+    if (!list.length) return '';
+    const medal = ['🥇', '🥈', '🥉', '4º', '5º'];
+    return `<h3>🏆 Ranking da noite</h3><ol style="list-style:none;padding-left:0">${list.map((r, i) =>
+      `<li>${medal[i]} ${esc(r.singer)} <b>${r.points} pts</b></li>`).join('')}</ol>`;
+  }
   function render() {
     $('#ovStart').hidden = activated;
     $('#ovIdle').hidden = !activated || st.phase !== 'idle';
     $('#ovNext').hidden = !activated || st.phase !== 'next';
     $('#idleInfo').textContent = st.queue.length
-      ? `${st.queue.length} música(s) na fila. Toque em ⏭ no controle para começar.`
+      ? `${st.queue.length} música(s) na fila. O administrador toca em ⏭ no controle para começar.`
       : 'Busque uma música no controle e coloque na fila.';
+    const rk = rankHTML();
+    $('#rankIdle').innerHTML = rk; $('#rankIdle').hidden = !rk;
+    $('#rankNext').innerHTML = rk; $('#rankNext').hidden = !rk;
     clearInterval(countT);
     if (st.phase === 'next' && st.queue[0]) {
       $('#nxSinger').textContent = st.queue[0].singer;
@@ -225,7 +455,8 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   }
   function setStatus(txt, cls) {
     $('#statusTxt').textContent = txt;
-    $('#status').className = 'status ' + (cls || '');
+    const hide = $('#status').classList.contains('hide');
+    $('#status').className = 'status ' + (cls || '') + (hide ? ' hide' : '');
   }
   function renderConn() {
     if (peer && peer.open) setStatus(conns.size ? `Código ${code} · ${conns.size} controle(s) conectado(s)` : `Código ${code} · aguardando controle`, 'on');
@@ -245,12 +476,13 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     peer = new Peer(PREFIX + code.toLowerCase(), { debug: 0 });
     peer.on('open', () => { idRetries = 0; renderConn(); });
     peer.on('connection', c => {
-      c.on('open', () => { conns.add(c); send(c, { type: 'state', state: pub() }); renderConn(); });
+      const ci = { device: '', auth: false, fails: 0 };
+      c.on('open', () => { conns.set(c, ci); send(c, { type: 'state', state: pub() }); renderConn(); });
       c.on('data', m => {
         if (!m || m.type !== 'cmd') return;
-        let res;
-        try { res = handle(m); } catch (e) { res = { error: 'Erro na TV: ' + e.message }; }
-        send(c, { type: 'reply', id: m.id, ...res });
+        Promise.resolve().then(() => handle(m, ci))
+          .catch(e => ({ error: 'Erro na TV: ' + e.message }))
+          .then(res => send(c, { type: 'reply', id: m.id, ...res }));
       });
       const drop = () => { conns.delete(c); renderConn(); };
       c.on('close', drop); c.on('error', drop);
@@ -261,8 +493,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     });
     peer.on('error', e => {
       if (e.type === 'unavailable-id') {
-        // O código está em uso: ou ainda preso de uma sessão anterior (libera em ~1 min),
-        // ou a tela está aberta em outra aba. Nunca troca sozinho, para o tablet não perder a sala.
+        // Código em uso: preso de uma sessão anterior (libera em ~1 min) ou aberto em outra aba. Nunca troca sozinho.
         peer.destroy();
         idRetries++;
         setStatus(idRetries < 8 ? 'Recuperando o código da sala…'
@@ -306,18 +537,17 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   };
 
   // ---------- ligar a tela (gesto exigido para tocar com som) ----------
-  // O TV Bro usa cursor virtual: o OK clica onde o cursor estiver. Por isso
-  // qualquer clique na tela ou qualquer tecla do controle liga a tela.
+  // O TV Bro usa cursor virtual: qualquer clique na tela ou tecla do controle liga a tela.
   function activate() {
     if (activated) return;
     activated = true;
+    actx();
     const el = document.documentElement;
     try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch?.(() => {}); } catch {}
     render();
     if (st.queue.length && st.phase === 'idle') advance();
   }
   $('#ovStart').addEventListener('click', activate);
-  // Controle remoto: qualquer tecla liga a tela; depois, OK / Play-Pause pausa ou continua a música.
   document.addEventListener('keydown', e => {
     if (!activated) { e.preventDefault(); activate(); return; }
     if (st.phase !== 'playing' || !ready) return;
