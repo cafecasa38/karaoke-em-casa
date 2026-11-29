@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0b14">
+<title>Karaokê em Casa · TV</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0d0b14;--text:#f3f0f8;--muted:#a49db3;--accent:#ff4d8d;--accent2:#ffb02e;--ok:#3ddc97}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--text);overflow:hidden;
+  font:2.2vh/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#player,iframe{position:fixed;inset:0;width:100vw;height:100vh;border:0}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;
+  text-align:center;padding:5vh 5vw;background:radial-gradient(circle at 50% 30%,#3a1a3a,#0d0b14 70%);z-index:5}
+.ov[hidden]{display:none}
+.title{font-size:7vh;font-weight:800;line-height:1.1}
+.sub{color:var(--muted);font-size:3vh;max-width:80vw}
+.code{font-size:13vh;font-weight:900;letter-spacing:1.2vh;color:var(--accent2);font-family:ui-monospace,Consolas,monospace;line-height:1}
+.join{display:flex;gap:5vw;align-items:center;justify-content:center}
+.join .txt{text-align:left;max-width:45vw}
+.join .txt b{color:var(--text)}
+#qr{background:#fff;padding:1.4vh;border-radius:1.4vh;line-height:0}
+#qr img,#qr canvas{width:24vh!important;height:24vh!important}
+.singer{color:var(--accent2);font-size:10vh;font-weight:900;line-height:1.05}
+.count{font-size:15vh;font-weight:900;color:var(--accent);line-height:1}
+button{font:inherit;font-size:4vh;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:2vh;padding:2.4vh 5vh;cursor:pointer;
+  outline:none;box-shadow:0 0 0 .6vh transparent}
+button:focus{box-shadow:0 0 0 .6vh #fff}
+.status{position:fixed;right:2vw;bottom:2vh;z-index:9;font-size:2vh;color:var(--muted);background:#000a;padding:.8vh 1.6vh;border-radius:99px}
+.status .dot{display:inline-block;width:1.4vh;height:1.4vh;border-radius:50%;background:#888;margin-right:.8vh;vertical-align:middle}
+.status.on .dot{background:var(--ok)}
+.status.err .dot{background:var(--accent)}
+.pill{position:fixed;left:3vw;top:4vh;z-index:6;background:#000b;border-radius:2vh;padding:1.6vh 3vh;font-size:3.6vh;font-weight:700;
+  transition:opacity .6s}
+.pill small{display:block;color:var(--muted);font-size:2.4vh;font-weight:500;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill[hidden]{display:none}
+.toast{position:fixed;left:50%;top:4vh;transform:translateX(-50%);z-index:10;background:#000d;padding:1.6vh 3vh;border-radius:1.6vh;font-size:3vh}
+.toast[hidden]{display:none}
+.queueinfo{color:var(--muted);font-size:2.6vh}
+</style>
+</head>
+<body>
+<div id="player"></div>
+
+<div class="ov" id="ovStart">
+  <div class="title">🎤 Karaokê em Casa</div>
+  <div class="sub">Pressione <b>OK</b> no controle remoto da TV para ligar a tela (libera o som dos vídeos).</div>
+  <button id="btnStart" autofocus>▶ Ligar a tela</button>
+</div>
+
+<div class="ov" id="ovIdle" hidden>
+  <div class="title">🎤 Karaokê em Casa</div>
+  <div class="join">
+    <div id="qr"></div>
+    <div class="txt">
+      <div class="sub">No tablet ou celular, abra<br><b id="ctlUrl"></b><br>e digite o código:</div>
+      <div class="code" id="code">······</div>
+    </div>
+  </div>
+  <div class="queueinfo" id="idleInfo">Busque uma música no controle e coloque na fila.</div>
+</div>
+
+<div class="ov" id="ovNext" hidden>
+  <div class="sub">Próximo a cantar</div>
+  <div class="singer" id="nxSinger"></div>
+  <div class="sub" id="nxSong"></div>
+  <div class="count" id="nxCount"></div>
+</div>
+
+<div class="pill" id="pill" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="status" id="status"><span class="dot"></span><span id="statusTxt">Conectando…</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script>
+(() => {
+  const PREFIX = 'karaokecasa-v1-';
+  const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const COUNTDOWN = 10;
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('kktv_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('kktv_' + k, JSON.stringify(v)); } catch {} }
+  };
+  const $ = s => document.querySelector(s);
+  const genCode = () => Array.from({ length: 6 }, () => ALPH[Math.floor(Math.random() * ALPH.length)]).join('');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  // ---------- estado (a TV é a dona da fila) ----------
+  let code = store.get('code', '') || genCode();
+  store.set('code', code);
+  const saved = store.get('state', {});
+  const st = {
+    queue: saved.queue || [], singers: saved.singers || [], countdown: saved.countdown !== false,
+    current: null, phase: 'idle', nextAt: 0, playing: false
+  };
+  let activated = false, player = null, ready = false, timer = null, peer = null, idRetries = 0;
+  const conns = new Set();
+
+  function save() { store.set('state', { queue: st.queue, singers: st.singers, countdown: st.countdown }); }
+  function pub() {
+    return {
+      queue: st.queue, singers: st.singers, countdown: st.countdown, current: st.current, phase: st.phase,
+      playing: st.playing, remaining: st.phase === 'next' ? Math.max(0, st.nextAt - Date.now()) : 0, code
+    };
+  }
+  function send(c, msg) { try { if (c.open) c.send(msg); } catch {} }
+  function broadcast(msg) { conns.forEach(c => send(c, msg)); }
+  function changed() { save(); render(); broadcast({ type: 'state', state: pub() }); }
+
+  // ---------- fluxo das músicas ----------
+  function go() {
+    clearTimeout(timer); timer = null;
+    st.current = st.queue.length ? st.queue.shift() : null;
+    st.phase = st.current ? 'playing' : 'idle';
+    st.playing = false;
+    changed();
+    if (st.current && ready && activated) player.loadVideoById(st.current.id);
+    if (!st.current) stopVideo();
+  }
+  function advance() {
+    clearTimeout(timer); timer = null;
+    st.current = null; st.playing = false;
+    stopVideo();
+    if (!st.queue.length) { st.phase = 'idle'; changed(); return; }
+    if (!st.countdown) { go(); return; }
+    st.phase = 'next'; st.nextAt = Date.now() + COUNTDOWN * 1000;
+    timer = setTimeout(go, COUNTDOWN * 1000);
+    changed();
+  }
+  function stopVideo() { try { ready && player.stopVideo(); } catch {} }
+
+  const idx = key => st.queue.findIndex(i => i.key === key);
+  function cleanItem(d) {
+    d = d || {};
+    const id = String(d.id || '').slice(0, 20);
+    return { id, title: String(d.title || '').slice(0, 200), channel: String(d.channel || '').slice(0, 100),
+             thumb: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg` };
+  }
+
+  function handle(m) {
+    const q = st.queue;
+    switch (m.action) {
+      case 'add': {
+        const singer = String(m.singer || '').trim().slice(0, 40);
+        if (!singer) return { error: 'Informe quem vai cantar.' };
+        const item = cleanItem(m.item);
+        if (!/^[\w-]{11}$/.test(item.id)) return { error: 'Vídeo inválido.' };
+        q.push({ ...item, singer, key: uid() });
+        st.singers = [singer, ...st.singers.filter(s => s.toLowerCase() !== singer.toLowerCase())].slice(0, 12);
+        if (st.phase === 'idle' && activated) advance(); else changed();
+        return { ok: true, position: q.length };
+      }
+      case 'up': case 'down': case 'remove': case 'playnow': {
+        const i = idx(m.key);
+        if (i < 0) return { error: 'Essa música não está mais na fila.' };
+        if (m.action === 'up' && i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]];
+        if (m.action === 'down' && i < q.length - 1) [q[i + 1], q[i]] = [q[i], q[i + 1]];
+        if (m.action === 'remove') { q.splice(i, 1); if (!q.length && st.phase === 'next') { advance(); return { ok: true }; } }
+        if (m.action === 'playnow') { q.unshift(q.splice(i, 1)[0]); go(); return { ok: true }; }
+        changed(); return { ok: true };
+      }
+      case 'next': advance(); return { ok: true };
+      case 'go': go(); return { ok: true };
+      case 'skip': if (q.length) q.shift(); advance(); return { ok: true };
+      case 'pause': try { player.pauseVideo(); } catch {} return { ok: true };
+      case 'play': try { player.playVideo(); } catch {} return { ok: true };
+      case 'restart': try { player.seekTo(0, true); player.playVideo(); } catch {} return { ok: true };
+      case 'clear': st.queue = []; if (st.phase === 'next') advance(); else changed(); return { ok: true };
+      case 'settings': if ('countdown' in m) st.countdown = !!m.countdown; changed(); return { ok: true };
+      default: return { error: 'Comando desconhecido.' };
+    }
+  }
+
+  // ---------- tela ----------
+  let countT, pillT;
+  function render() {
+    $('#ovStart').hidden = activated;
+    $('#ovIdle').hidden = !activated || st.phase !== 'idle';
+    $('#ovNext').hidden = !activated || st.phase !== 'next';
+    $('#idleInfo').textContent = st.queue.length
+      ? `${st.queue.length} música(s) na fila. Toque em ⏭ no controle para começar.`
+      : 'Busque uma música no controle e coloque na fila.';
+    clearInterval(countT);
+    if (st.phase === 'next' && st.queue[0]) {
+      $('#nxSinger').textContent = st.queue[0].singer;
+      $('#nxSong').textContent = st.queue[0].title;
+      const tick = () => { $('#nxCount').textContent = Math.max(0, Math.ceil((st.nextAt - Date.now()) / 1000)); };
+      tick(); countT = setInterval(tick, 250);
+    }
+  }
+  function showPill(cur) {
+    const p = $('#pill');
+    p.innerHTML = '';
+    p.append('🎤 ' + cur.singer);
+    const s = document.createElement('small'); s.textContent = cur.title; p.append(s);
+    p.hidden = false; p.style.opacity = 1;
+    clearTimeout(pillT);
+    pillT = setTimeout(() => { p.style.opacity = 0; setTimeout(() => p.hidden = true, 700); }, 8000);
+  }
+  let toastT;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500);
+  }
+  function setStatus(txt, cls) {
+    $('#statusTxt').textContent = txt;
+    $('#status').className = 'status ' + (cls || '');
+  }
+  function renderConn() {
+    if (peer && peer.open) setStatus(conns.size ? `Código ${code} · ${conns.size} controle(s) conectado(s)` : `Código ${code} · aguardando controle`, 'on');
+  }
+  function renderCode() {
+    $('#code').textContent = code;
+    const base = location.href.replace(/tv\.html.*$/, '').replace(/[?#].*$/, '');
+    const url = base + '?sala=' + code;
+    $('#ctlUrl').textContent = base.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    $('#qr').innerHTML = '';
+    try { new QRCode($('#qr'), { text: url, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); } catch {}
+  }
+
+  // ---------- conexão (PeerJS / WebRTC) ----------
+  function startPeer() {
+    if (typeof Peer === 'undefined') { setStatus('Não carregou a biblioteca de conexão. Verifique a internet.', 'err'); return; }
+    peer = new Peer(PREFIX + code.toLowerCase(), { debug: 0 });
+    peer.on('open', () => { idRetries = 0; renderConn(); });
+    peer.on('connection', c => {
+      c.on('open', () => { conns.add(c); send(c, { type: 'state', state: pub() }); renderConn(); });
+      c.on('data', m => {
+        if (!m || m.type !== 'cmd') return;
+        let res;
+        try { res = handle(m); } catch (e) { res = { error: 'Erro na TV: ' + e.message }; }
+        send(c, { type: 'reply', id: m.id, ...res });
+      });
+      const drop = () => { conns.delete(c); renderConn(); };
+      c.on('close', drop); c.on('error', drop);
+    });
+    peer.on('disconnected', () => {
+      setStatus('Reconectando…', 'err');
+      setTimeout(() => { if (peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 2000);
+    });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') {
+        // O código ainda está "preso" de uma sessão anterior: espera e tenta o mesmo de novo antes de trocar.
+        peer.destroy();
+        if (++idRetries <= 6) { setStatus('Recuperando o código da sala…', 'err'); setTimeout(startPeer, 5000); }
+        else { code = genCode(); store.set('code', code); renderCode(); idRetries = 0; startPeer(); }
+        return;
+      }
+      if (e.type === 'peer-unavailable') return;
+      setStatus('Sem conexão com a internet. Tentando de novo…', 'err');
+      setTimeout(() => {
+        if (!peer || peer.destroyed) startPeer();
+        else if (peer.disconnected) peer.reconnect();
+      }, 4000);
+    });
+  }
+
+  // ---------- player do YouTube ----------
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('player', {
+      width: '100%', height: '100%',
+      playerVars: { autoplay: 1, rel: 0, playsinline: 1, controls: 0, modestbranding: 1, iv_load_policy: 3, fs: 0 },
+      events: {
+        onReady: () => { ready = true; if (activated && st.current) player.loadVideoById(st.current.id); },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.ENDED) { advance(); return; }
+          const playing = e.data === YT.PlayerState.PLAYING;
+          if (playing && st.current && !st.current.shown) { st.current.shown = true; showPill(st.current); }
+          if (playing !== st.playing) { st.playing = playing; broadcast({ type: 'state', state: pub() }); }
+        },
+        onError: e => {
+          const msg = (e.data === 101 || e.data === 150)
+            ? 'O dono deste vídeo não permite tocar fora do YouTube. Pulando…' : 'Não foi possível tocar este vídeo. Pulando…';
+          toast(msg); broadcast({ type: 'toast', msg });
+          setTimeout(advance, 2000);
+        }
+      }
+    });
+  };
+
+  // ---------- ligar a tela (gesto exigido para tocar com som) ----------
+  $('#btnStart').onclick = () => {
+    activated = true;
+    const el = document.documentElement;
+    try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch?.(() => {}); } catch {}
+    render();
+    if (st.queue.length && st.phase === 'idle') advance();
+  };
+  // Controle remoto: OK / Play-Pause pausa ou continua a música.
+  document.addEventListener('keydown', e => {
+    if (!activated || st.phase !== 'playing' || !ready) return;
+    if (['Enter', ' ', 'MediaPlayPause'].includes(e.key) || e.keyCode === 179) {
+      e.preventDefault();
+      st.playing ? player.pauseVideo() : player.playVideo();
+    }
+  });
+
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  renderCode(); render(); startPeer();
+  setTimeout(() => $('#btnStart').focus(), 300);
+})();
+</script>
+</body>
+</html>
