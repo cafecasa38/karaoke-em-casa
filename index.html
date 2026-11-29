@@ -78,6 +78,12 @@ input:focus{border-color:var(--accent)}
 .hint a{color:var(--accent2)}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:10px}
 .check input{width:22px;height:22px;accent-color:var(--accent)}
+.help h2{font-size:16px;margin:18px 0 6px;color:var(--accent2)}
+.help h2:first-child{margin-top:0}
+.help p,.help li{font-size:14px;color:var(--text)}
+.help ol,.help ul{padding-left:20px;margin:6px 0}
+.help li{margin-bottom:6px}
+.help code{background:var(--panel2);padding:2px 6px;border-radius:6px;color:var(--accent2);word-break:break-all}
 ol.steps{padding-left:20px;color:var(--muted);font-size:14px}
 ol.steps li{margin-bottom:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000d;border:1px solid var(--line);
@@ -102,8 +108,8 @@ ol.steps li{margin-bottom:6px}
     <h1>🎤 Karaokê em Casa</h1>
     <p class="hint">Este aparelho é o <b>controle</b>. O vídeo passa na TV.</p>
     <ol class="steps">
-      <li>Na TV, abra no navegador: <b id="tvUrl"></b></li>
-      <li>Aperte <b>OK</b> no controle remoto da TV.</li>
+      <li>Na TV, abra no TV Bro: <b id="tvUrl"></b></li>
+      <li>No controle remoto da TV, aperte <b>uma seta</b> e depois <b>OK</b>.</li>
       <li>Digite aqui o código que aparece na TV:</li>
     </ol>
     <form id="codeForm">
@@ -111,6 +117,7 @@ ol.steps li{margin-bottom:6px}
       <div class="msg" id="connMsg"></div>
       <button class="primary" type="submit" style="width:100%;font-size:18px">Conectar à TV</button>
     </form>
+    <button class="ghost" id="openHelp" style="width:100%;margin-top:10px">❓ Primeira vez? Veja como preparar a TV</button>
   </div>
 </div>
 
@@ -149,6 +156,7 @@ ol.steps li{margin-bottom:6px}
       <button data-tab="busca" class="on">🔎 Buscar</button>
       <button data-tab="fav">⭐ Favoritas</button>
       <button data-tab="config">⚙ Ajustes</button>
+      <button data-tab="ajuda">❓ Ajuda</button>
     </nav>
 
     <div class="pane on" id="p-busca">
@@ -191,6 +199,58 @@ ol.steps li{margin-bottom:6px}
       <label class="check"><input type="checkbox" id="useCountdown" checked> Mostrar "Próximo a cantar" com contagem de 10 s</label>
       <button class="ghost" id="clearQueue">Esvaziar fila</button>
     </div>
+
+    <div class="pane help" id="p-ajuda">
+      <h2>Como funciona</h2>
+      <p>O vídeo passa na <b>TV</b>. Este aparelho é o <b>controle</b>: busca, fila e pausa. Cada TV tem o seu próprio <b>código</b> e a sua própria fila.</p>
+
+      <h2>📺 Preparar uma TV (só uma vez)</h2>
+      <ol>
+        <li>Na <b>Play Store da TV</b>, instale o <b>TV Bro</b> (desenvolvedor Fedir Tsapana).</li>
+        <li>Abra o TV Bro e digite o endereço:<br><code class="tvaddr"></code></li>
+        <li>No menu do TV Bro, salve como <b>favorito</b> ou <b>página inicial</b>, para não precisar digitar de novo.</li>
+        <li>Entre na sua conta do <b>YouTube</b> dentro do TV Bro. Assim o Premium vale e não aparecem anúncios.</li>
+      </ol>
+      <p class="hint">TV Samsung ou LG (sem Android): não há TV Bro, mas dá para usar o navegador que já vem na TV com o mesmo endereço. Ainda não foi testado nessas marcas.</p>
+
+      <h2>▶ Iniciar o karaokê</h2>
+      <ol>
+        <li><b>Na TV:</b> abra o TV Bro. Aperte <b>uma seta</b> no controle remoto (para aparecer o cursor) e depois <b>OK</b>. Aparecem o código e o QR.</li>
+        <li><b>Neste aparelho:</b> toque em <b>Trocar TV</b> e digite o código que aparece na TV.</li>
+        <li>Diga quem vai cantar, busque a música e toque em <b>＋ Fila</b>.</li>
+        <li>Na <b>primeira música</b>, aperte <b>OK</b> no controle da TV para ela começar. As próximas seguem sozinhas.</li>
+      </ol>
+      <p class="hint">Convidados podem apontar a câmera do celular para o QR da TV e entrar direto na fila.</p>
+
+      <h2>🎛 Durante a festa</h2>
+      <ul>
+        <li><b>⏯ / ⏮ / ⏭</b>: pausar, recomeçar ou pular a música.</li>
+        <li>Na fila: <b>▲ ▼</b> mudam a ordem, <b>▶</b> toca agora, <b>✕</b> tira da fila.</li>
+        <li>Entre um cantor e outro a TV mostra <b>"Próximo a cantar"</b> por 10 s. Dá para desligar em ⚙ Ajustes.</li>
+        <li>Se um vídeo não puder tocar fora do YouTube, a TV avisa e pula para o próximo.</li>
+        <li>Se este aparelho apagar a tela, a música continua na TV. Ele reconecta sozinho quando voltar.</li>
+      </ul>
+
+      <h2>⏹ Encerrar</h2>
+      <ul>
+        <li><b>Na TV:</b> aperte <b>Home</b> ou <b>Voltar</b> no controle remoto para sair do TV Bro. A música para.</li>
+        <li><b>Neste aparelho:</b> é só fechar o app.</li>
+        <li>A fila fica guardada na TV para a próxima vez. Para começar do zero: ⚙ Ajustes › <b>Esvaziar fila</b>.</li>
+      </ul>
+
+      <h2>🔁 Trocar de TV</h2>
+      <p>Toque em <b>Trocar TV</b> e digite o código da outra TV. Para voltar, faça o mesmo com o código da primeira.</p>
+
+      <h2>❗ Problemas comuns</h2>
+      <ul>
+        <li><b>"TV não encontrada"</b>: confira se a página está aberta na TV e se o código está certo.</li>
+        <li><b>O vídeo fica parado no ▶</b>: aperte OK no controle da TV.</li>
+        <li><b>A TV diz "código aberto em outra aba"</b>: feche as outras abas do TV Bro.</li>
+        <li><b>A busca não funciona</b>: cole a chave da API do YouTube em ⚙ Ajustes.</li>
+      </ul>
+
+      <button class="primary" id="helpConnect" style="width:100%;margin-top:10px">Conectar a uma TV</button>
+    </div>
   </aside>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -228,6 +288,13 @@ ol.steps li{margin-bottom:6px}
   // ---------- conexão com a TV ----------
   const tvPage = location.href.replace(/[?#].*$/, '').replace(/index\.html$/, '') + 'tv.html';
   $('#tvUrl').textContent = tvPage.replace(/^https?:\/\//, '');
+  document.querySelectorAll('.tvaddr').forEach(el => el.textContent = tvPage.replace(/^https?:\/\//, ''));
+
+  function openTab(name) {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
+  }
+  $('#openHelp').onclick = () => { $('#connect').hidden = true; openTab('ajuda'); };
 
   function setConn(state, txt) {
     $('#dot').className = 'dot ' + (state === 'on' ? 'on' : state === 'err' ? 'err' : '');
@@ -321,6 +388,7 @@ ol.steps li{margin-bottom:6px}
     connect();
   };
   $('#bChange').onclick = () => showConnect();
+  $('#helpConnect').onclick = () => showConnect();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !connected) connect(); });
 
   // ---------- estado da TV ----------
@@ -381,10 +449,7 @@ ol.steps li{margin-bottom:6px}
   $('#clearQueue').onclick = () => { if (confirm('Esvaziar toda a fila?')) cmdT('clear'); };
 
   // ---------- abas ----------
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.tab));
-  });
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 
   // ---------- cantores ----------
   const singerInput = $('#singer');
