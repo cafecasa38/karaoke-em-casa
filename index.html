@@ -46,6 +46,7 @@ input:focus{border-color:var(--accent)}
 .now .who{color:var(--accent2);font-weight:700;font-size:20px}
 .now .t{font-weight:600}
 .now .nextbox{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.now .nextbox[hidden]{display:none}
 .controls{display:flex;gap:8px}
 .controls button{flex:1;font-size:18px;min-height:56px}
 
@@ -93,6 +94,29 @@ ol.steps li{margin-bottom:6px}
 .connect .lna{background:#3a2a10;border:1px solid var(--accent2);border-radius:12px;padding:12px;margin:10px 0;text-align:left}
 .connect .lna[hidden]{display:none}
 .connect .lna p{margin:0 0 8px;font-size:14px}
+
+/* ordem dos cantores */
+.sg{background:var(--panel2);border-radius:12px;padding:8px;border:2px solid transparent}
+.sg.next{border-color:var(--accent2)}
+.sg.mine{box-shadow:inset 4px 0 0 var(--accent)}
+.sgh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sgh .nm{flex:1;min-width:120px;font-weight:800;font-size:15px}
+.sgh .pos{display:inline-block;min-width:24px;color:var(--muted)}
+.tag{font-size:11px;border-radius:99px;padding:1px 7px;margin-left:4px;font-weight:600;vertical-align:middle}
+.tag.next{background:var(--accent2);color:#1a1200}
+.tag.mine{background:var(--accent);color:#fff}
+.tag.free{background:#555;color:#fff}
+.tag.nophone{background:#2d4a6b;color:#fff}
+.sgh .acts{display:flex;gap:4px;flex-wrap:wrap}
+.sgh .acts button,.sng .acts button{min-height:40px;min-width:40px;padding:0 8px}
+.sng{display:flex;align-items:center;gap:8px;margin-top:6px;padding:4px;border-radius:8px}
+.sng img{width:64px;height:36px;object-fit:cover;border-radius:6px;flex:none;background:#000}
+.sng .t{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sng.first .t{font-weight:700}
+.sng .acts{display:flex;gap:4px;flex:none}
+.sgempty{font-size:12px;color:var(--muted);margin-top:4px}
+.who-box{background:var(--panel2);border-radius:12px;padding:10px;margin-bottom:12px}
+.who-box b{color:var(--accent2)}
 
 /* papéis: convidado não vê os controles do administrador */
 body.guest .admin-only{display:none!important}
@@ -209,7 +233,7 @@ body.guest .admin-only{display:none!important}
       <div class="t" id="nowTitle">Nada tocando</div>
       <div class="nextbox admin-only" id="nextBox" hidden>
         <button class="primary" id="bGo">▶ Começar agora</button>
-        <button class="ghost" id="bSkip">Pular este cantor</button>
+        <button class="ghost" id="bSkip">Pular a vez deste cantor</button>
       </div>
     </div>
 
@@ -220,7 +244,7 @@ body.guest .admin-only{display:none!important}
     </div>
 
     <div class="card qcard">
-      <h3 id="qTitle">Fila</h3>
+      <h3 id="qTitle">Ordem dos cantores</h3>
       <div class="scroll"><div class="list" id="queue"></div></div>
     </div>
   </section>
@@ -235,9 +259,7 @@ body.guest .admin-only{display:none!important}
     </nav>
 
     <div class="pane on" id="p-busca">
-      <div class="label">Quem vai cantar?</div>
-      <div class="row"><input type="text" id="singer" placeholder="Nome do cantor" autocomplete="off"></div>
-      <div class="chips" id="singerChips"></div>
+      <div class="who-box" id="whoBox"></div>
       <form class="row" id="searchForm">
         <input type="search" id="q" placeholder="Música ou artista (ex.: Evidências)" autocomplete="off">
         <button class="primary" type="submit">Buscar</button>
@@ -276,25 +298,38 @@ body.guest .admin-only{display:none!important}
       </div>
 
       <div class="section">
-        <div class="label">Pôr na fila por link do YouTube</div>
+        <div class="label">Pôr na lista por link do YouTube</div>
         <form class="row" id="linkForm">
           <input type="text" id="link" placeholder="https://youtu.be/...">
-          <button type="submit">Pôr na fila</button>
+          <button type="submit">＋ Lista</button>
         </form>
       </div>
 
       <div class="section admin-only">
         <div class="label">Na TV</div>
         <label class="check"><input type="checkbox" id="useCountdown" checked> Mostrar "Próximo a cantar" com contagem</label>
-        <button class="ghost" id="clearQueue">Esvaziar fila</button>
+        <div class="row">
+          <button class="ghost" id="clearQueue">Tirar todas as músicas</button>
+          <button class="ghost" id="clearAll">Apagar cantores e músicas</button>
+        </div>
+        <p class="hint">"Tirar todas as músicas" mantém os nomes e a ordem. "Apagar cantores e músicas" recomeça do zero (para uma nova festa).</p>
       </div>
     </div>
 
     <div class="pane help" id="p-ajuda">
       <h2>Como funciona</h2>
-      <p>O vídeo passa na <b>TV</b>. Este aparelho é o <b>controle</b>. Cada TV tem o seu próprio <b>código</b> e a sua própria fila.</p>
-      <p><b>Administrador</b> (normalmente o tablet): reordena a fila, toca agora, pausa, pula e muda os ajustes. Entra com o <b>PIN</b>.<br>
-         <b>Convidados</b> (celulares): põem músicas na fila, tiram só as que colocaram e dão nota para quem cantou.</p>
+      <p>O vídeo passa na <b>TV</b>. Este aparelho é o <b>controle</b>. Cada TV tem o seu próprio <b>código</b>.</p>
+      <p><b>Administrador</b> (normalmente o tablet): define a <b>ordem de quem canta</b>, cadastra quem não tem celular, toca agora, pausa, pula e muda os ajustes. Entra com o <b>PIN</b>.<br>
+         <b>Convidados</b> (celulares): cada um escolhe o <b>seu nome</b>, monta a <b>sua lista</b> de músicas e dá nota para quem cantou.</p>
+
+      <h2>🎤 Rodízio: nomes, ordem e vez</h2>
+      <ul>
+        <li>Cada celular escolhe um <b>nome</b> no topo da aba 🔎 Buscar. O nome fica <b>só com aquele celular</b>: se outro tentar o mesmo nome, aparece "já está atribuído".</li>
+        <li>Quem escolhe o nome entra no <b>fim da ordem</b>. O administrador muda a ordem com <b>▲ ▼</b>.</li>
+        <li>Cada um põe <b>quantas músicas quiser</b> na sua lista, mas na sua vez canta <b>só uma</b> (a primeira, marcada com 🎵). Depois a vez passa para o próximo e, quando a ordem acaba, recomeça do primeiro.</li>
+        <li>Quem está com a lista vazia é pulado até pôr uma música.</li>
+        <li>Na sua lista você pode tirar (✕) e subir (▲) músicas. As listas dos outros não dá para mexer.</li>
+      </ul>
 
       <h2>📺 Preparar uma TV (só uma vez)</h2>
       <ol>
@@ -308,7 +343,7 @@ body.guest .admin-only{display:none!important}
       <h2>🔒 Primeira vez no tablet</h2>
       <ol>
         <li>Conecte o tablet à TV.</li>
-        <li>Em <b>⚙ Ajustes › Administrador</b>, crie um <b>PIN de 4 números</b>. A partir daí só quem tem o PIN controla a fila.</li>
+        <li>Em <b>⚙ Ajustes › Administrador</b>, crie um <b>PIN de 4 números</b>. A partir daí só quem tem o PIN controla a ordem e o resto.</li>
         <li>Ainda em Ajustes, cole a <b>chave da API do YouTube</b>. Ela vai para a TV e libera a busca para os convidados.</li>
       </ol>
 
@@ -316,7 +351,7 @@ body.guest .admin-only{display:none!important}
       <ol>
         <li><b>Na TV:</b> abra o TV Bro. Aperte <b>uma seta</b> (para aparecer o cursor) e depois <b>OK</b>. Aparecem o código e o QR.</li>
         <li><b>No tablet:</b> toque em <b>Trocar TV</b> e digite o código da TV.</li>
-        <li>Diga quem vai cantar, busque a música e toque em <b>＋ Fila</b>.</li>
+        <li>Cada um escolhe o nome, busca a música e toca em <b>＋ Lista</b>.</li>
         <li>Na <b>primeira música</b>, aperte <b>OK</b> no controle da TV. As próximas seguem sozinhas.</li>
       </ol>
 
@@ -324,7 +359,7 @@ body.guest .admin-only{display:none!important}
       <ul>
         <li>Precisam estar na <b>mesma rede Wi-Fi da TV</b> (atenção às redes 2G e 5G separadas).</li>
         <li>Apontam a câmera do celular para o QR da TV ou do botão <b>📱 Convidar</b> e entram direto.</li>
-        <li>Põem músicas na fila e podem tirar <b>só as que eles colocaram</b> (marcadas como "sua").</li>
+        <li>Escolhem o nome (só uma vez por celular) e põem músicas na própria lista com <b>＋ Lista</b>. A lista deles aparece marcada com "você".</li>
         <li>No fim de cada música aparece a tela de <b>nota</b>: 👏 Palmas, 👏✨ Palmas vibrantes ou 👏🎆 Palmas com fogos. Cada um vota uma vez, e ninguém vota na própria música.</li>
         <li>Os votos aparecem na TV com animação e somam no <b>🏆 Ranking</b> da noite.</li>
       </ul>
@@ -332,7 +367,10 @@ body.guest .admin-only{display:none!important}
       <h2>🎛 Durante a festa (administrador)</h2>
       <ul>
         <li><b>⏯ / ⏮ / ⏭</b>: pausar, recomeçar ou pular a música.</li>
-        <li>Na fila: <b>▲ ▼</b> mudam a ordem, <b>▶</b> toca agora, <b>✕</b> tira da fila.</li>
+        <li>Em <b>Ordem dos cantores</b>: <b>▲ ▼</b> mudam a ordem, <b>⏩</b> faz o cantor ser o próximo, <b>🔓</b> libera o nome (quando alguém trocou de celular: o próximo que escolher esse nome fica com ele, com a lista e a posição), <b>✕</b> tira o cantor.</li>
+        <li>Nas músicas: <b>▶</b> toca agora, <b>▲</b> sobe na lista do cantor, <b>✕</b> tira.</li>
+        <li><b>Quem não tem celular</b>: em 🔎 Buscar, digite o nome e toque em <b>＋ Novo cantor</b>. Para pôr música para alguém, toque no nome dele (fica amarelo) e depois em <b>＋ Lista</b>.</li>
+        <li><b>Pular a vez deste cantor</b>: durante o "Próximo a cantar", passa a vez dele sem tirar a música da lista.</li>
         <li>Entre um cantor e outro a TV mostra "Próximo a cantar" e o ranking.</li>
         <li>Se este aparelho apagar a tela, a música continua na TV. Ele reconecta sozinho.</li>
       </ul>
@@ -341,7 +379,7 @@ body.guest .admin-only{display:none!important}
       <ul>
         <li><b>Na TV:</b> aperte <b>Home</b> ou <b>Voltar</b> no controle remoto para sair do TV Bro.</li>
         <li><b>Neste aparelho:</b> é só fechar o app.</li>
-        <li>A fila e o ranking ficam guardados na TV. Para começar do zero: <b>Esvaziar fila</b> e <b>Zerar ranking</b>.</li>
+        <li>A fila e o ranking ficam guardados na TV. Para começar do zero: em ⚙ Ajustes, <b>Apagar cantores e músicas</b>, e no 🏆 Ranking, <b>Zerar ranking</b>.</li>
       </ul>
 
       <h2>🔁 Trocar de TV</h2>
@@ -356,7 +394,7 @@ body.guest .admin-only{display:none!important}
         <li><b>O vídeo fica parado no ▶</b>: aperte OK no controle da TV.</li>
         <li><b>A TV diz "código aberto em outra aba"</b>: feche as outras abas do TV Bro.</li>
         <li><b>A busca não funciona</b>: o administrador precisa colar a chave da API em ⚙ Ajustes.</li>
-        <li><b>Esqueci o PIN</b>: no TV Bro, limpe os dados do site (isso também apaga a fila e o ranking daquela TV).</li>
+        <li><b>Esqueci o PIN</b>: no TV Bro, limpe os dados do site (isso também apaga os cantores, as músicas e o ranking daquela TV).</li>
       </ul>
 
       <button class="primary" id="helpConnect" style="width:100%;margin-top:10px">Conectar a uma TV</button>
@@ -755,13 +793,16 @@ body.guest .admin-only{display:none!important}
     const admin = isAdmin();
     const cur = tv.current;
     clearInterval(countT);
+    const roster = tv.roster || [];
+    const nxs = roster.find(r => r.id === tv.nextSid);
+    const total = roster.reduce((n, r) => n + r.songs.length, 0);
     $('#nextBox').hidden = tv.phase !== 'next';
-    if (tv.phase === 'next' && tv.queue[0]) {
+    if (tv.phase === 'next' && nxs && nxs.songs[0]) {
       const end = tvAt + tv.remaining;
       const tick = () => { $('#nowLbl').textContent = `Próximo a cantar · começa em ${Math.max(0, Math.ceil((end - Date.now()) / 1000))} s`; };
       tick(); countT = setInterval(tick, 500);
-      $('#nowWho').textContent = '🎤 ' + tv.queue[0].singer;
-      $('#nowTitle').textContent = tv.queue[0].title;
+      $('#nowWho').textContent = '🎤 ' + nxs.name;
+      $('#nowTitle').textContent = nxs.songs[0].title;
     } else if (cur) {
       $('#nowLbl').textContent = 'Tocando agora';
       $('#nowWho').textContent = '🎤 ' + cur.singer;
@@ -769,36 +810,52 @@ body.guest .admin-only{display:none!important}
     } else {
       $('#nowLbl').textContent = 'Tocando agora';
       $('#nowWho').textContent = '';
-      $('#nowTitle').textContent = tv.queue.length ? (admin ? 'Toque em ⏭ para começar a fila' : 'Aguardando o administrador começar') : 'Nada tocando';
+      $('#nowTitle').textContent = total ? (admin ? 'Toque em ⏭ para começar' : 'Aguardando o administrador começar') : 'Nada tocando';
     }
     $('#bPlay').textContent = tv.playing ? '⏸ Pausar' : '▶ Tocar';
     $('#useCountdown').checked = tv.countdown;
 
-    const q = tv.queue;
-    $('#qTitle').textContent = q.length ? `Fila · ${q.length} música(s)` : 'Fila';
-    $('#queue').innerHTML = q.length ? q.map((v, i) => {
-      const mine = v.by && v.by === device;
-      const acts = admin
-        ? `<button data-a="up" data-k="${esc(v.key)}" title="Subir">▲</button>
-           <button data-a="down" data-k="${esc(v.key)}" title="Descer">▼</button>
-           <button data-a="playnow" data-k="${esc(v.key)}" title="Tocar agora">▶</button>
-           <button data-a="remove" data-k="${esc(v.key)}" title="Remover">✕</button>`
-        : (mine ? `<button data-a="remove" data-k="${esc(v.key)}" title="Tirar da fila">✕</button>` : '');
-      return `<div class="item">
-        <img src="${esc(v.thumb)}" alt="" loading="lazy">
-        <div class="meta"><div class="who">${i + 1}. 🎤 ${esc(v.singer)}${mine ? '<span class="mine">sua</span>' : ''}</div><div class="t">${esc(v.title)}</div></div>
-        <div class="acts">${acts}</div>
+    // Ordem dos cantores: cada um com a sua lista; na vez dele vale só a 1ª música.
+    $('#qTitle').textContent = roster.length ? `Ordem dos cantores · ${roster.length} · ${total} música(s)` : 'Ordem dos cantores';
+    $('#queue').innerHTML = roster.length ? roster.map((r, i) => {
+      const mine = !r.managed && r.owner === device;
+      const isNext = r.id === tv.nextSid;
+      const canEdit = admin || mine;
+      const sid = esc(r.id);
+      const tags = (isNext ? '<span class="tag next">▶ próximo</span>' : '')
+        + (mine ? '<span class="tag mine">você</span>' : '')
+        + (r.managed ? '<span class="tag nophone">sem celular</span>' : (!r.owner ? '<span class="tag free">nome livre</span>' : ''));
+      const sacts = admin ? `<div class="acts">
+          <button data-a="movesinger" data-dir="up" data-s="${sid}" title="Subir na ordem">▲</button>
+          <button data-a="movesinger" data-dir="down" data-s="${sid}" title="Descer na ordem">▼</button>
+          ${isNext ? '' : `<button data-a="setnext" data-s="${sid}" title="Fazer ser o próximo">⏩</button>`}
+          ${r.owner && !r.managed ? `<button data-a="releasename" data-s="${sid}" title="Liberar o nome deste aparelho">🔓</button>` : ''}
+          <button data-a="removesinger" data-s="${sid}" title="Tirar cantor">✕</button></div>` : '';
+      const songs = r.songs.map((s, j) => `<div class="sng ${j === 0 ? 'first' : ''}">
+          <img src="${esc(s.thumb)}" alt="" loading="lazy">
+          <div class="t" title="${esc(s.title)}">${j === 0 ? '🎵 ' : (j + 1) + '. '}${esc(s.title)}</div>
+          ${canEdit ? `<div class="acts">
+            ${j > 0 ? `<button data-a="songup" data-s="${sid}" data-k="${esc(s.key)}" title="Cantar antes">▲</button>` : ''}
+            ${admin ? `<button data-a="playnow" data-s="${sid}" data-k="${esc(s.key)}" title="Tocar agora">▶</button>` : ''}
+            <button data-a="remove" data-s="${sid}" data-k="${esc(s.key)}" title="Tirar da lista">✕</button></div>` : ''}
+        </div>`).join('');
+      return `<div class="sg ${isNext ? 'next' : ''} ${mine ? 'mine' : ''}">
+        <div class="sgh"><div class="nm"><span class="pos">${i + 1}.</span>🎤 ${esc(r.name)}${tags}</div>${sacts}</div>
+        ${songs || `<div class="sgempty">${mine ? 'Sua lista está vazia. Busque uma música e toque em ＋ Lista.' : 'Sem músicas: a vez passa para o próximo.'}</div>`}
       </div>`;
-    }).join('') : '<div class="empty">A fila está vazia. Busque uma música.</div>';
-    renderChips();
+    }).join('') : `<div class="empty">${admin ? 'Ninguém na ordem ainda. Os convidados escolhem o nome no celular, ou cadastre em 🔎 Buscar › ＋ Novo cantor.' : 'Ninguém na ordem ainda. Escolha seu nome em 🔎 Buscar.'}</div>`;
+    renderWho();
     renderRanking();
     renderVote();
     if (!fromRole) renderAdmin();
   }
   $('#queue').onclick = e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
-    if (b.dataset.a === 'remove' && !confirm('Tirar esta música da fila?')) return;
-    cmdT(b.dataset.a, { key: b.dataset.k });
+    const a = b.dataset.a, r = ((tv && tv.roster) || []).find(x => x.id === b.dataset.s);
+    if (a === 'remove' && !confirm('Tirar esta música da lista?')) return;
+    if (a === 'removesinger' && !confirm(`Tirar ${r ? r.name : 'este cantor'} da ordem (com as músicas dele)?`)) return;
+    if (a === 'releasename' && !confirm(`Liberar o nome "${r ? r.name : ''}"? O aparelho atual perde o nome e o próximo que escolher esse nome fica com ele (a lista e a posição continuam).`)) return;
+    cmdT(a, { sid: b.dataset.s, key: b.dataset.k, dir: b.dataset.dir });
   };
 
   // ---------- votação ----------
@@ -847,7 +904,8 @@ body.guest .admin-only{display:none!important}
   $('#bGo').onclick = () => cmdT('go');
   $('#bSkip').onclick = () => cmdT('skip');
   $('#useCountdown').onchange = e => cmdT('settings', { countdown: e.target.checked });
-  $('#clearQueue').onclick = () => { if (confirm('Esvaziar toda a fila?')) cmdT('clear'); };
+  $('#clearQueue').onclick = () => { if (confirm('Tirar as músicas de todos? Os nomes e a ordem ficam.')) cmdT('clear'); };
+  $('#clearAll').onclick = () => { if (confirm('Apagar todos os cantores e músicas? Cada um vai ter que escolher o nome de novo.')) cmdT('clear', { all: true }); };
 
   // ---------- convite ----------
   $('#bInvite').onclick = () => {
@@ -862,20 +920,65 @@ body.guest .admin-only{display:none!important}
   };
   $('#inviteClose').onclick = () => { $('#invite').hidden = true; };
 
-  // ---------- cantores ----------
-  const singerInput = $('#singer');
-  singerInput.value = store.get('lastSinger', '');
-  singerInput.oninput = () => { store.set('lastSinger', singerInput.value.trim()); renderChips(); };
-  function renderChips() {
-    const list = (tv && tv.singers) || [];
-    const cur = singerInput.value.trim().toLowerCase();
-    $('#singerChips').innerHTML = list.map(s =>
-      `<button class="chip ${s.toLowerCase() === cur ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+  // ---------- nome / cantor ----------
+  // Convidado: escolhe um nome, que fica preso a este aparelho.
+  // Administrador: escolhe para qual cantor vai a música e cadastra quem não tem celular.
+  let target = store.get('target', ''), whoSig = '', renaming = false;
+  const myEntry = () => ((tv && tv.roster) || []).find(r => !r.managed && r.owner === device);
+  function renderWho() {
+    const box = $('#whoBox');
+    if (!tv) { box.innerHTML = '<span class="hint">Conecte-se à TV.</span>'; whoSig = ''; return; }
+    const admin = isAdmin(), roster = tv.roster || [], me = myEntry();
+    if (admin && !roster.some(r => r.id === target)) target = me ? me.id : (roster[0] ? roster[0].id : '');
+    const sig = JSON.stringify([admin, renaming, me && me.name, target, roster.map(r => [r.id, r.name])]);
+    if (sig === whoSig) return;           // não redesenha à toa (apagaria o que está sendo digitado)
+    whoSig = sig;
+    const nameForm = (ph, btn) => `<form class="row" id="claimForm" style="margin:6px 0 0">
+        <input type="text" id="claimIn" maxlength="30" placeholder="${ph}" autocomplete="off" value="${renaming && me ? esc(me.name) : ''}">
+        <button class="primary" type="submit">${btn}</button></form>`;
+    if (admin) {
+      box.innerHTML = `<div class="label" style="margin-top:0">Pôr música na lista de:</div>
+        <div class="chips" id="targetChips">${roster.map(r =>
+          `<button class="chip ${r.id === target ? 'on' : ''}" data-s="${esc(r.id)}">${esc(r.name)}</button>`).join('')
+          || '<span class="hint">Ninguém ainda.</span>'}</div>
+        <form class="row" id="newSingerForm" style="margin:0">
+          <input type="text" id="newSingerIn" maxlength="30" placeholder="Nome de quem não tem celular" autocomplete="off">
+          <button type="submit">＋ Novo cantor</button></form>
+        ${me ? `<p class="hint" style="margin:6px 0 0">Neste aparelho você também canta como <b>${esc(me.name)}</b>.</p>`
+             : `<details style="margin-top:6px"><summary class="hint">Quero cantar também com este aparelho</summary>${nameForm('Seu nome', 'Usar este nome')}</details>`}`;
+    } else if (me && !renaming) {
+      box.innerHTML = `<div class="row" style="margin:0"><div style="flex:1">Você é: <b>${esc(me.name)}</b><br>
+        <span class="hint">As músicas que você escolher vão para a sua lista. Na sua vez, toca a primeira.</span></div>
+        <button class="ghost" id="renameBtn">Trocar</button></div>`;
+    } else {
+      box.innerHTML = `<div class="label" style="margin-top:0">${renaming ? 'Trocar meu nome' : '👋 Escolha seu nome para cantar'}</div>
+        ${nameForm('Seu nome (ex.: Ana)', renaming ? 'Salvar' : 'Usar este nome')}
+        <p class="hint" style="margin:6px 0 0">O nome fica só com este celular. ${renaming ? '<a href="#" id="cancelRename">Cancelar</a>' : 'Você entra no fim da ordem; o administrador pode mudar a ordem.'}</p>`;
+    }
+    const cf = $('#claimForm');
+    if (cf) cf.onsubmit = async e => {
+      e.preventDefault();
+      const name = $('#claimIn').value.trim();
+      if (name.length < 2) { toast('Digite um nome com pelo menos 2 letras.'); return; }
+      const r = await cmdT('claim', { name });
+      if (r.ok) { renaming = false; whoSig = ''; toast(`🎤 Você é ${r.name}.`); renderWho(); }
+    };
+    const rb = $('#renameBtn'); if (rb) rb.onclick = () => { renaming = true; whoSig = ''; renderWho(); };
+    const cr = $('#cancelRename'); if (cr) cr.onclick = e => { e.preventDefault(); renaming = false; whoSig = ''; renderWho(); };
+    const tc = $('#targetChips');
+    if (tc) tc.onclick = e => {
+      const b = e.target.closest('[data-s]'); if (!b) return;
+      target = b.dataset.s; store.set('target', target); whoSig = ''; renderWho();
+    };
+    const nf = $('#newSingerForm');
+    if (nf) nf.onsubmit = async e => {
+      e.preventDefault();
+      const name = $('#newSingerIn').value.trim();
+      if (name.length < 2) { toast('Digite um nome com pelo menos 2 letras.'); return; }
+      const r = await cmdT('addsinger', { name });
+      if (r.ok) { target = r.sid; store.set('target', target); whoSig = ''; toast(`🎤 ${name} entrou no fim da ordem.`); }
+    };
   }
-  $('#singerChips').onclick = e => {
-    const b = e.target.closest('[data-s]'); if (!b) return;
-    singerInput.value = b.dataset.s; store.set('lastSinger', b.dataset.s); renderChips();
-  };
 
   // ---------- busca (direto com a chave deste aparelho, ou pela TV) ----------
   let lastResults = [];
@@ -914,7 +1017,7 @@ body.guest .admin-only{display:none!important}
     return `<div class="item">
       <img src="${esc(v.thumb)}" alt="" loading="lazy">
       <div class="meta"><div class="t">${esc(v.title)}</div><div class="c">${esc(v.channel)}</div></div>
-      <div class="acts">${left}<button class="primary" data-a="add" data-i="${i}">＋ Fila</button></div>
+      <div class="acts">${left}<button class="primary" data-a="add" data-i="${i}">＋ Lista</button></div>
     </div>`;
   }
   function renderResults() {
@@ -943,10 +1046,15 @@ body.guest .admin-only{display:none!important}
     toast(was ? 'Removida das favoritas' : '⭐ Adicionada às favoritas');
   }
   async function addToQueue(v) {
-    const singer = singerInput.value.trim();
-    if (!singer) { toast('Digite primeiro o nome de quem vai cantar.'); openTab('busca'); singerInput.focus(); return; }
-    const r = await cmdT('add', { singer, item: { id: v.id, title: v.title, channel: v.channel } });
-    if (r.ok) toast(`🎶 ${singer} entrou na fila (${r.position}º)`);
+    if (!tv) { toast('Conecte-se à TV primeiro.'); return; }
+    const admin = isAdmin(), me = myEntry();
+    const sid = admin ? target : (me ? me.id : '');
+    if (!sid) {
+      toast(admin ? 'Escolha primeiro o cantor (ou cadastre um novo).' : 'Escolha primeiro o seu nome, no topo da aba Buscar.');
+      openTab('busca'); const i = $('#claimIn') || $('#newSingerIn'); if (i) i.focus(); return;
+    }
+    const r = await cmdT('add', { sid, item: { id: v.id, title: v.title, channel: v.channel } });
+    if (r.ok) toast(`🎶 Na lista de ${r.singer} (${r.count}ª música)`);
   }
 
   // ---------- link manual ----------
@@ -977,8 +1085,8 @@ body.guest .admin-only{display:none!important}
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  renderFavs(); renderChips(); renderRanking(); renderAdmin();
-  $('#queue').innerHTML = '<div class="empty">Conecte-se à TV para ver a fila.</div>';
+  renderFavs(); renderWho(); renderRanking(); renderAdmin();
+  $('#queue').innerHTML = '<div class="empty">Conecte-se à TV para ver a ordem dos cantores.</div>';
   checkLna();
   connect();
 })();

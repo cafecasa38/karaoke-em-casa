@@ -128,8 +128,9 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   const VOTE_SECS = 15;       // s de votação
   const MIN_PLAYED = 20;      // s cantados para abrir votação
   const POINTS = { p: 1, v: 2, f: 3 };
-  const ADMIN_ONLY = new Set(['up', 'down', 'playnow', 'next', 'go', 'skip', 'pause', 'play', 'restart',
-                              'clear', 'settings', 'resetranking', 'setkey']);
+  const ADMIN_ONLY = new Set(['playnow', 'next', 'go', 'skip', 'pause', 'play', 'restart',
+                              'clear', 'settings', 'resetranking', 'setkey',
+                              'addsinger', 'movesinger', 'removesinger', 'releasename', 'renamesinger', 'setnext']);
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('kktv_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -145,10 +146,57 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   store.set('code', code);
   const saved = store.get('state', {});
   const st = {
-    queue: saved.queue || [], singers: saved.singers || [], countdown: saved.countdown !== false,
+    roster: [], nextIdx: 0, countdown: saved.countdown !== false,
     pin: saved.pin || '', apiKey: saved.apiKey || '', ranking: saved.ranking || {},
     current: null, phase: 'idle', nextAt: 0, playing: false, vote: null
   };
+  loadRoster(saved);
+
+  // ---------- cantores: cada um tem a sua lista, e a vez gira em rodízio ----------
+  // roster = ordem de quem canta: [{ id, name, owner (aparelho dono do nome), managed (criado pelo admin), songs: [...] }]
+  function loadRoster(s) {
+    st.roster = Array.isArray(s.roster) ? s.roster : [];
+    st.nextIdx = s.nextIdx || 0;
+    if (!st.roster.length && Array.isArray(s.queue) && s.queue.length) {   // migra a fila antiga
+      s.queue.forEach(it => {
+        let r = st.roster.find(x => x.name.toLowerCase() === String(it.singer || '').toLowerCase());
+        if (!r) st.roster.push(r = { id: uid(), name: String(it.singer || 'Cantor'), owner: it.by || '', managed: !it.by, songs: [] });
+        r.songs.push({ id: it.id, title: it.title, channel: it.channel, thumb: it.thumb, key: it.key || uid() });
+      });
+    }
+  }
+  const findSinger = id => st.roster.find(r => r.id === id);
+  const singerOf = device => device ? st.roster.find(r => r.owner === device && !r.managed) : null;
+  const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const totalSongs = () => st.roster.reduce((n, r) => n + r.songs.length, 0);
+  const hasSongs = () => totalSongs() > 0;
+  function peekNext() {
+    const n = st.roster.length;
+    for (let k = 0; k < n; k++) {
+      const i = (st.nextIdx + k) % n, r = st.roster[i];
+      if (r.songs.length) return { i, r, song: r.songs[0] };
+    }
+    return null;
+  }
+  function takeNext() {
+    const p = peekNext();
+    if (!p) return null;
+    p.r.songs.shift();
+    st.nextIdx = (p.i + 1) % st.roster.length;
+    return p;
+  }
+  // Próximas vezes (simula o rodízio sem mexer no estado), para mostrar nos controles.
+  function upcoming(max) {
+    const n = st.roster.length, left = st.roster.map(r => r.songs.length), out = [];
+    let i = st.nextIdx;
+    for (let guard = 0; out.length < max && guard < n * (max + 1); guard++, i = (i + 1) % n) {
+      if (!n) break;
+      const r = st.roster[i];
+      if (left[i] > 0) { out.push({ sid: r.id, singer: r.name, song: r.songs[r.songs.length - left[i]] }); left[i]--; }
+      if (left.every(x => x === 0)) break;
+    }
+    return out;
+  }
   let activated = false, player = null, ready = false, timer = null, peer = null, idRetries = 0;
   const conns = new Map();   // conexão -> { device, auth, fails }
 
@@ -161,7 +209,10 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke-tv') : null;
   function retire() {
     if (retired) return;
-    if (st.current) st.queue.unshift(st.current);   // devolve a música atual para o início da fila
+    if (st.current) {                                // devolve a música atual para o início da lista do cantor
+      const r = findSinger(st.current.sid);
+      if (r) { r.songs.unshift(st.current.song); st.nextIdx = st.roster.indexOf(r); }
+    }
     st.current = null;
     save();
     retired = true;
@@ -179,13 +230,13 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   }
   function reloadSaved() {   // relê o que a aba antiga salvou ao sair
     const s2 = store.get('state', {});
-    st.queue = s2.queue || []; st.singers = s2.singers || []; st.countdown = s2.countdown !== false;
+    loadRoster(s2); st.countdown = s2.countdown !== false;
     st.pin = s2.pin || ''; st.apiKey = s2.apiKey || ''; st.ranking = s2.ranking || {};
   }
 
   function save() {
     if (retired) return;
-    store.set('state', { queue: st.queue, singers: st.singers, countdown: st.countdown,
+    store.set('state', { roster: st.roster, nextIdx: st.nextIdx, countdown: st.countdown,
                          pin: st.pin, apiKey: st.apiKey, ranking: st.ranking });
   }
   function rankingList() {
@@ -193,8 +244,10 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   }
   function pub() {
     const v = st.vote;
+    const nx = peekNext();
     return {
-      queue: st.queue, singers: st.singers, countdown: st.countdown, current: st.current, phase: st.phase,
+      roster: st.roster, nextSid: nx ? nx.r.id : '', upcoming: upcoming(12),
+      countdown: st.countdown, current: st.current, phase: st.phase,
       playing: st.playing, remaining: st.phase === 'next' ? Math.max(0, st.nextAt - Date.now()) : 0, code,
       hasPin: !!st.pin, hasKey: !!st.apiKey, ranking: rankingList(),
       vote: v ? { key: v.key, singer: v.singer, title: v.title, by: v.by, counts: v.counts,
@@ -208,7 +261,8 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   // ---------- fluxo das músicas ----------
   function go() {
     clearTimeout(timer); timer = null;
-    st.current = st.queue.length ? st.queue.shift() : null;
+    const nx = takeNext();
+    st.current = nx ? { ...nx.song, song: nx.song, singer: nx.r.name, sid: nx.r.id, by: nx.r.managed ? '' : (nx.r.owner || '') } : null;
     st.phase = st.current ? 'playing' : 'idle';
     st.playing = false;
     changed();
@@ -223,7 +277,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     if (fin && played >= MIN_PLAYED) startVote(fin);
     st.current = null; st.playing = false;
     stopVideo();
-    if (!st.queue.length) { st.phase = 'idle'; changed(); return; }
+    if (!hasSongs()) { st.phase = 'idle'; changed(); return; }
     if (!st.countdown) { go(); return; }
     const secs = st.vote ? VOTE_SECS + 4 : COUNTDOWN;   // dá tempo de votar e ver o resultado
     st.phase = 'next'; st.nextAt = Date.now() + secs * 1000;
@@ -341,7 +395,17 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   function boomSound() { noise(1.1, 220, 1.2, 0, 'lowpass'); noise(0.5, 3000, 0.25, 0.05, 'highpass'); }
 
   // ---------- comandos dos controles ----------
-  const idx = key => st.queue.findIndex(i => i.key === key);
+  const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  // Quem pode mexer na lista desse cantor: o administrador ou o aparelho dono do nome.
+  const canEdit = (r, ci) => isAdmin(ci) || (!!ci.device && !r.managed && r.owner === ci.device);
+  function removeSingerAt(i) {
+    st.roster.splice(i, 1);
+    if (i < st.nextIdx) st.nextIdx--;
+    if (st.nextIdx >= st.roster.length) st.nextIdx = 0;
+  }
+  function afterQueueShrink() {
+    if (!hasSongs() && st.phase === 'next') advance(); else changed();
+  }
   function cleanItem(d) {
     d = d || {};
     const id = String(d.id || '').slice(0, 20);
@@ -363,7 +427,6 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   }
 
   async function handle(m, ci) {
-    const q = st.queue;
     if (ADMIN_ONLY.has(m.action) && !isAdmin(ci)) return { error: 'Só o administrador pode fazer isso.' };
     switch (m.action) {
       case 'hello':
@@ -393,30 +456,86 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
         if (!st.apiKey) return { error: 'A busca ainda não foi liberada pelo administrador (falta a chave da API).' };
         try { return { ok: true, items: await ytSearch(String(m.q || '').slice(0, 100), m.k !== false) }; }
         catch (e) { return { error: 'Erro na busca: ' + e.message }; }
-      case 'add': {
-        const singer = String(m.singer || '').trim().slice(0, 40);
-        if (!singer) return { error: 'Informe quem vai cantar.' };
-        const item = cleanItem(m.item);
-        if (!/^[\w-]{11}$/.test(item.id)) return { error: 'Vídeo inválido.' };
-        q.push({ ...item, singer, key: uid(), by: ci.device || '' });
-        st.singers = [singer, ...st.singers.filter(s => s.toLowerCase() !== singer.toLowerCase())].slice(0, 12);
-        if (st.phase === 'idle' && activated) advance(); else changed();
-        return { ok: true, position: q.length };
+      // --- nomes: cada aparelho escolhe um nome, que fica só com ele ---
+      case 'claim': {
+        if (!ci.device) return { error: 'Aparelho sem identificação. Recarregue a página.' };
+        const name = cleanName(m.name);
+        if (name.length < 2) return { error: 'Digite um nome com pelo menos 2 letras.' };
+        const mine = singerOf(ci.device);
+        const other = st.roster.find(r => sameName(r.name, name) && r !== mine);
+        if (other) {
+          if (other.managed || other.owner) return { error: `O nome "${other.name}" já está atribuído a outro aparelho.` };
+          // nome liberado pelo administrador: este aparelho assume (com as músicas e a posição)
+          if (mine) { if (mine.songs.length) return { error: 'Tire suas músicas antes de trocar para um nome que já existe.' };
+                      removeSingerAt(st.roster.indexOf(mine)); }
+          other.owner = ci.device;
+          changed(); return { ok: true, sid: other.id, name: other.name };
+        }
+        if (mine) { mine.name = name; changed(); return { ok: true, sid: mine.id, name }; }
+        const r = { id: uid(), name, owner: ci.device, managed: false, songs: [] };
+        st.roster.push(r);                              // entra no fim da ordem
+        changed(); return { ok: true, sid: r.id, name };
       }
-      case 'remove': {
-        const i = idx(m.key);
-        if (i < 0) return { error: 'Essa música não está mais na fila.' };
-        if (!isAdmin(ci) && (!ci.device || q[i].by !== ci.device)) return { error: 'Você só pode tirar as músicas que você colocou.' };
-        q.splice(i, 1);
-        if (!q.length && st.phase === 'next') { advance(); return { ok: true }; }
+      case 'whoami': { const r = singerOf(ci.device); return { ok: true, sid: r ? r.id : '', name: r ? r.name : '' }; }
+      case 'addsinger': {
+        const name = cleanName(m.name);
+        if (name.length < 2) return { error: 'Digite um nome com pelo menos 2 letras.' };
+        if (st.roster.some(r => sameName(r.name, name))) return { error: `O nome "${name}" já está na lista.` };
+        const r = { id: uid(), name, owner: '', managed: true, songs: [] };
+        st.roster.push(r); changed(); return { ok: true, sid: r.id };
+      }
+      case 'renamesinger': {
+        const r = findSinger(m.sid), name = cleanName(m.name);
+        if (!r) return { error: 'Cantor não encontrado.' };
+        if (name.length < 2) return { error: 'Digite um nome com pelo menos 2 letras.' };
+        if (st.roster.some(x => x !== r && sameName(x.name, name))) return { error: `O nome "${name}" já está na lista.` };
+        r.name = name; changed(); return { ok: true };
+      }
+      case 'movesinger': {
+        const i = st.roster.findIndex(r => r.id === m.sid), j = i + (m.dir === 'up' ? -1 : 1);
+        if (i < 0) return { error: 'Cantor não encontrado.' };
+        if (j < 0 || j >= st.roster.length) return { ok: true };
+        const nextId = (peekNext() || {}).r?.id;
+        [st.roster[i], st.roster[j]] = [st.roster[j], st.roster[i]];
+        if (nextId) st.nextIdx = st.roster.findIndex(r => r.id === nextId);   // a vez continua com quem era
         changed(); return { ok: true };
       }
-      case 'up': case 'down': case 'playnow': {
-        const i = idx(m.key);
-        if (i < 0) return { error: 'Essa música não está mais na fila.' };
-        if (m.action === 'up' && i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]];
-        if (m.action === 'down' && i < q.length - 1) [q[i + 1], q[i]] = [q[i], q[i + 1]];
-        if (m.action === 'playnow') { q.unshift(q.splice(i, 1)[0]); go(); return { ok: true }; }
+      case 'setnext': {                                // admin escolhe quem é o próximo da vez
+        const i = st.roster.findIndex(r => r.id === m.sid);
+        if (i < 0) return { error: 'Cantor não encontrado.' };
+        st.nextIdx = i; changed(); return { ok: true };
+      }
+      case 'removesinger': {
+        const i = st.roster.findIndex(r => r.id === m.sid);
+        if (i < 0) return { error: 'Cantor não encontrado.' };
+        removeSingerAt(i); afterQueueShrink(); return { ok: true };
+      }
+      case 'releasename': {
+        const r = findSinger(m.sid);
+        if (!r) return { error: 'Cantor não encontrado.' };
+        r.owner = ''; r.managed = false; changed(); return { ok: true };
+      }
+      // --- músicas: cada cantor tem a sua lista; só a primeira vale na vez dele ---
+      case 'add': {
+        const item = cleanItem(m.item);
+        if (!/^[\w-]{11}$/.test(item.id)) return { error: 'Vídeo inválido.' };
+        const r = m.sid ? findSinger(m.sid) : singerOf(ci.device);
+        if (!r) return { error: m.sid ? 'Cantor não encontrado.' : 'Escolha seu nome primeiro (no topo da tela).' };
+        if (!canEdit(r, ci)) return { error: 'Você só pode pôr músicas na sua própria lista.' };
+        if (r.songs.length >= 30) return { error: 'Essa lista já tem 30 músicas.' };
+        r.songs.push({ ...item, key: uid() });
+        if (st.phase === 'idle' && activated) advance(); else changed();
+        return { ok: true, singer: r.name, count: r.songs.length };
+      }
+      case 'remove': case 'songup': case 'songdown': case 'playnow': {
+        const r = findSinger(m.sid), i = r ? r.songs.findIndex(s => s.key === m.key) : -1;
+        if (i < 0) return { error: 'Essa música não está mais na lista.' };
+        if (!canEdit(r, ci)) return { error: 'Você só pode mexer nas músicas da sua lista.' };
+        const L = r.songs;
+        if (m.action === 'remove') { L.splice(i, 1); afterQueueShrink(); return { ok: true }; }
+        if (m.action === 'songup' && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
+        if (m.action === 'songdown' && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
+        if (m.action === 'playnow') { L.unshift(L.splice(i, 1)[0]); st.nextIdx = st.roster.indexOf(r); go(); return { ok: true }; }
         changed(); return { ok: true };
       }
       case 'vote': {
@@ -435,11 +554,20 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
       case 'resetranking': st.ranking = {}; changed(); return { ok: true };
       case 'next': advance(); return { ok: true };
       case 'go': go(); return { ok: true };
-      case 'skip': if (q.length) q.shift(); advance(); return { ok: true };
+      case 'skip': {                                   // pula a vez de quem é o próximo (a música fica na lista dele)
+        const p = peekNext();
+        if (p) st.nextIdx = (p.i + 1) % st.roster.length;
+        if (!hasSongs() || st.phase === 'next') advance(); else changed();
+        return { ok: true };
+      }
       case 'pause': try { player.pauseVideo(); } catch {} return { ok: true };
       case 'play': try { player.playVideo(); } catch {} return { ok: true };
       case 'restart': try { player.seekTo(0, true); player.playVideo(); } catch {} return { ok: true };
-      case 'clear': st.queue = []; if (st.phase === 'next') advance(); else changed(); return { ok: true };
+      case 'clear':                                    // tira todas as músicas (os nomes e a ordem ficam)
+        st.roster.forEach(r => { r.songs = []; });
+        if (m.all) { st.roster = []; st.nextIdx = 0; }
+        if (st.phase === 'next') advance(); else changed();
+        return { ok: true };
       case 'settings': if ('countdown' in m) st.countdown = !!m.countdown; changed(); return { ok: true };
       default: return { error: 'Comando desconhecido.' };
     }
@@ -458,16 +586,18 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     $('#ovStart').hidden = activated;
     $('#ovIdle').hidden = !activated || st.phase !== 'idle';
     $('#ovNext').hidden = !activated || st.phase !== 'next';
-    $('#idleInfo').textContent = st.queue.length
-      ? `${st.queue.length} música(s) na fila. O administrador toca em ⏭ no controle para começar.`
-      : 'Busque uma música no controle e coloque na fila.';
+    const tot = totalSongs();
+    $('#idleInfo').textContent = tot
+      ? `${tot} música(s) escolhida(s). O administrador toca em ⏭ no controle para começar.`
+      : 'Escolha seu nome no controle e coloque músicas na sua lista.';
     const rk = rankHTML();
     $('#rankIdle').innerHTML = rk; $('#rankIdle').hidden = !rk;
     $('#rankNext').innerHTML = rk; $('#rankNext').hidden = !rk;
     clearInterval(countT);
-    if (st.phase === 'next' && st.queue[0]) {
-      $('#nxSinger').textContent = st.queue[0].singer;
-      $('#nxSong').textContent = st.queue[0].title;
+    const nx = st.phase === 'next' ? peekNext() : null;
+    if (nx) {
+      $('#nxSinger').textContent = nx.r.name;
+      $('#nxSong').textContent = nx.song.title;
       const tick = () => { $('#nxCount').textContent = Math.max(0, Math.ceil((st.nextAt - Date.now()) / 1000)); };
       tick(); countT = setInterval(tick, 250);
     }
@@ -631,7 +761,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     const el = document.documentElement;
     try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch?.(() => {}); } catch {}
     render();
-    if (st.queue.length && st.phase === 'idle') advance();
+    if (hasSongs() && st.phase === 'idle') advance();
   }
   $('#ovStart').addEventListener('click', activate);
   document.addEventListener('keydown', e => {
