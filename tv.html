@@ -277,7 +277,8 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
         },
         onError: e => {
           const msg = (e.data === 101 || e.data === 150)
-            ? 'O dono deste vídeo não permite tocar fora do YouTube. Pulando…' : 'Não foi possível tocar este vídeo. Pulando…';
+            ? 'O dono deste vídeo não permite tocar fora do YouTube. Pulando…'
+            : `Não foi possível tocar este vídeo (erro ${e.data}). Pulando…`;
           toast(msg); broadcast({ type: 'toast', msg });
           setTimeout(advance, 2000);
         }
