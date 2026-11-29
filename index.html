@@ -90,6 +90,9 @@ ol.steps li{margin-bottom:6px}
 .toast[hidden]{display:none}
 .banner{background:#3a2a10;border:1px solid var(--accent2);color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px}
 .banner[hidden]{display:none}
+.connect .lna{background:#3a2a10;border:1px solid var(--accent2);border-radius:12px;padding:12px;margin:10px 0;text-align:left}
+.connect .lna[hidden]{display:none}
+.connect .lna p{margin:0 0 8px;font-size:14px}
 
 /* papéis: convidado não vê os controles do administrador */
 body.guest .admin-only{display:none!important}
@@ -147,6 +150,11 @@ body.guest .admin-only{display:none!important}
       <li>No controle remoto da TV, aperte <b>uma seta</b> e depois <b>OK</b>.</li>
       <li>Digite aqui o código que aparece na TV:</li>
     </ol>
+    <div class="lna" id="lnaBox" hidden>
+      <p>📶 <b>Este celular precisa de uma permissão</b> para falar com a TV pela rede de casa.</p>
+      <button class="primary lnaBtn" type="button" style="width:100%">Permitir acesso à TV</button>
+      <p class="hint lnaDenied" hidden>O acesso foi bloqueado. No Chrome, toque no ícone ao lado do endereço (🔒 ou ⚙) › <b>Permissões</b> › <b>Rede local</b> › <b>Permitir</b> e recarregue a página.</p>
+    </div>
     <form id="codeForm">
       <input type="text" class="codein" id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
       <div class="msg" id="connMsg"></div>
@@ -187,6 +195,11 @@ body.guest .admin-only{display:none!important}
       <span class="st"><span id="connTxt">Desconectado</span><span class="role" id="roleTag">Convidado</span></span>
       <button class="ghost" id="bInvite">📱 Convidar</button>
       <button class="ghost" id="bChange">Trocar TV</button>
+    </div>
+    <div class="banner lna" id="lnaBanner" hidden>
+      📶 Para falar com a TV, este aparelho precisa da permissão de <b>rede local</b>.
+      <button class="primary lnaBtn" type="button" style="width:100%;margin-top:8px">Permitir acesso à TV</button>
+      <p class="hint lnaDenied" hidden>O acesso foi bloqueado. No Chrome, toque no ícone ao lado do endereço › <b>Permissões</b> › <b>Rede local</b> › <b>Permitir</b> e recarregue a página.</p>
     </div>
     <div class="banner" id="pinBanner" hidden>🔒 Ainda não há PIN de administrador: todo mundo pode reordenar e pular. Crie um PIN em <b>⚙ Ajustes</b>.</div>
 
@@ -337,6 +350,7 @@ body.guest .admin-only{display:none!important}
       <h2>❗ Problemas comuns</h2>
       <ul>
         <li><b>"TV não encontrada"</b>: confira se a página está aberta na TV e se o código está certo.</li>
+        <li><b>Aparece "Permitir acesso à TV"</b>: toque no botão e, quando o Chrome perguntar se o site pode acessar aparelhos da rede local, toque em <b>Permitir</b>. Celulares com Android/Chrome recentes exigem isso.</li>
         <li><b>Celular não conecta / "ligação direta não fechou"</b>: o celular precisa estar na <b>mesma rede Wi-Fi da TV</b>. Se o roteador tem duas redes (2G e 5G), use a mesma da TV. Uma no 2G e outra no 5G não se enxergam.</li>
         <li><b>Fica em "Conectando…"</b>: veja a mensagem embaixo do botão. Se falar em "servidor de encontro", desative o bloqueador de anúncios do navegador (no Samsung Internet: menu › Bloqueadores) ou use o Chrome.</li>
         <li><b>O vídeo fica parado no ▶</b>: aperte OK no controle da TV.</li>
@@ -462,6 +476,7 @@ body.guest .admin-only{display:none!important}
     const timeout = setTimeout(() => {
       if (conn === c && !c.open) {
         try { c.close(); } catch {}
+        checkLna();
         setConn('err', 'A ligação direta com a TV não fechou.',
           'Etapa 2/2 falhou: achei a TV, mas a ligação direta não fechou. Conecte este aparelho à MESMA rede Wi-Fi da TV (se o roteador tem rede 2G e 5G separadas, use a mesma da TV). Tentando de novo…');
         retry(2000);
@@ -486,6 +501,32 @@ body.guest .admin-only{display:none!important}
     c.on('close', () => { if (conn === c) dropConn('Conexão com a TV perdida. Reconectando…'); });
     c.on('error', () => {});
   }
+
+  // ---------- permissão de rede local (Chrome novo) ----------
+  // O Chrome recente só deixa o site falar com aparelhos da casa (a TV) com a permissão
+  // "rede local". A ligação direta com a TV não dispara a pergunta sozinha, então o app
+  // pede de propósito: uma requisição a um endereço local faz o Chrome perguntar.
+  async function lnaState() {
+    try { return (await navigator.permissions.query({ name: 'local-network-access' })).state; }
+    catch { return 'unsupported'; }
+  }
+  async function checkLna() {
+    const s = await lnaState();
+    const need = s === 'prompt' || s === 'denied';
+    $('#lnaBox').hidden = !need;
+    $('#lnaBanner').hidden = !need;
+    document.querySelectorAll('.lnaDenied').forEach(p => p.hidden = s !== 'denied');
+    document.querySelectorAll('.lnaBtn').forEach(b => b.hidden = s === 'denied');
+    return s;
+  }
+  document.querySelectorAll('.lnaBtn').forEach(b => b.onclick = async () => {
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 8000);
+    try { await fetch('http://192.168.1.1/', { mode: 'no-cors', targetAddressSpace: 'local', signal: ctl.signal }); } catch {}
+    const s = await checkLna();
+    if (s === 'granted') { toast('✅ Acesso liberado. Conectando à TV…'); dropCount = 0; if (!connected) { try { peer && peer.destroy(); } catch {} peer = null; connect(); } }
+    else if (s === 'denied') toast('O acesso à rede local foi bloqueado. Veja as instruções.');
+  });
 
   // ---------- batimento: percebe quedas silenciosas e reconecta ----------
   let lastPong = 0, hbT, dropCount = 0;
@@ -854,6 +895,7 @@ body.guest .admin-only{display:none!important}
 
   renderFavs(); renderChips(); renderRanking(); renderAdmin();
   $('#queue').innerHTML = '<div class="empty">Conecte-se à TV para ver a fila.</div>';
+  checkLna();
   connect();
 })();
 </script>
