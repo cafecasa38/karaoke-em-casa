@@ -367,6 +367,8 @@ body.guest .admin-only{display:none!important}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.16.1/mqtt.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous"></script>
+<script src="relay.js"></script>
 <script>
 (() => {
   const PREFIX = 'karaokecasa-v1-';
@@ -426,11 +428,26 @@ body.guest .admin-only{display:none!important}
   }
   function retry(ms) { clearTimeout(retryT); retryT = setTimeout(connect, ms || 3000); }
 
+  // Caminho atual: direto (WebRTC) ou plano B (retransmissão cifrada pela internet).
+  let useRelay = params.get('relay') === '1';   // ?relay=1 força o plano B (teste/diagnóstico)
+  const relayOk = () => !!(window.KKRelay && KKRelay.available());
+  function goRelay(why) {
+    if (!relayOk()) return false;
+    useRelay = true;
+    try { peer && peer.destroy(); } catch {}
+    peer = null;
+    setConn('', `${why} Tentando pelo plano B (pela internet)…`);
+    retry(500);
+    return true;
+  }
+
   let openT;
   function connect() {
     clearTimeout(retryT);
     if (!room) { showConnect(); return; }
+    if (useRelay && relayOk()) { openRelay(); return; }
     if (typeof Peer === 'undefined') {
+      if (goRelay('Não carregou a ligação direta.')) return;
       setConn('err', 'Não carregou a biblioteca de conexão.', 'Não carregou a biblioteca de conexão (sem internet ou bloqueada).');
       retry(5000); return;
     }
@@ -440,10 +457,12 @@ body.guest .admin-only{display:none!important}
       clearTimeout(openT);
       openT = setTimeout(() => {
         if (peer && !peer.open) {
+          try { peer.destroy(); } catch {}
+          peer = null;
+          if (goRelay('O servidor de encontro não respondeu.')) return;
           setConn('err', 'Não consegui falar com o servidor de encontro.',
             'Etapa 1/2 falhou: não consegui falar com o servidor de encontro (0.peerjs.com). Se houver bloqueador de anúncios no navegador, desative-o para este site ou use o Chrome.');
-          try { peer.destroy(); } catch {}
-          peer = null; retry(5000);
+          retry(5000);
         }
       }, 12000);
       peer.on('open', () => { clearTimeout(openT); openConn(); });
@@ -452,13 +471,15 @@ body.guest .admin-only{display:none!important}
         if (e.type === 'peer-unavailable') {
           setConn('err', `TV <b>${esc(room)}</b> não encontrada.`,
             `A TV ${room} não está online. Confira o código e se a tela do karaokê está aberta na TV.`);
+          if (goRelay(`A TV ${room} não apareceu pela ligação direta.`)) return;
           retry(4000);
         } else {
-          setConn('err', 'Sem conexão. Tentando de novo…', `Erro de conexão (${e.type}). Tentando de novo…`);
           if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) {
             try { peer.destroy(); } catch {}
             peer = null;
+            if (goRelay('A ligação direta não está disponível.')) return;
           }
+          setConn('err', 'Sem conexão. Tentando de novo…', `Erro de conexão (${e.type}). Tentando de novo…`);
           retry(4000);
         }
       });
@@ -475,22 +496,42 @@ body.guest .admin-only{display:none!important}
     conn = c;
     const timeout = setTimeout(() => {
       if (conn === c && !c.open) {
+        conn = null;
         try { c.close(); } catch {}
         checkLna();
+        if (goRelay('A ligação direta com a TV não fechou.')) return;
         setConn('err', 'A ligação direta com a TV não fechou.',
           'Etapa 2/2 falhou: achei a TV, mas a ligação direta não fechou. Conecte este aparelho à MESMA rede Wi-Fi da TV (se o roteador tem rede 2G e 5G separadas, use a mesma da TV). Tentando de novo…');
         retry(2000);
       }
-    }, 15000);
+    }, 12000);
     watchIce(c);
-    c.on('open', async () => {
-      clearTimeout(timeout);
+    attach(c, false, () => clearTimeout(timeout));
+  }
+  // Plano B: conexão virtual pela retransmissão cifrada.
+  function openRelay() {
+    try { conn && conn.close(); } catch {}
+    setConn('', `Plano B: ligando à TV <b>${esc(room)}</b> pela internet…`);
+    const c = new RelayConn(room);
+    conn = c;
+    c.on('error', () => {
       if (conn !== c) return;
-      connected = true;
+      conn = null; useRelay = false;     // próxima tentativa volta para a ligação direta
+      setConn('err', 'O plano B também não conectou.',
+        `Não consegui falar com a TV ${room} nem direto nem pela internet. Confira se a tela do karaokê está aberta na TV e se a TV tem internet. Tentando de novo…`);
+      retry(3000);
+    });
+    attach(c, true);
+  }
+  function attach(c, viaNet, onOpen) {
+    c.on('open', async () => {
+      onOpen && onOpen();
+      if (conn !== c) return;
+      connected = true; dropCount = 0;
       startHeartbeat(c);
       store.set('room', room);
       $('#connect').hidden = true;
-      setConn('on', `Conectado à TV <b>${esc(room)}</b>`);
+      setConn('on', `Conectado à TV <b>${esc(room)}</b>${viaNet ? ' <span class="role">pela internet</span>' : ''}`);
       const r = await cmd('hello', { device, pin: pins[room] || '' });
       authed = !!r.auth;
       if (pins[room] && !r.auth) { delete pins[room]; store.set('pins', pins); }
@@ -499,7 +540,49 @@ body.guest .admin-only{display:none!important}
     });
     c.on('data', onData);
     c.on('close', () => { if (conn === c) dropConn('Conexão com a TV perdida. Reconectando…'); });
-    c.on('error', () => {});
+    if (!viaNet) c.on('error', () => {});
+  }
+  class RelayConn {
+    constructor(code) {
+      this.open = false; this.closed = false; this.h = {};
+      this.id = device + '-' + Math.random().toString(36).slice(2, 8);
+      this.start(code);
+    }
+    on(ev, fn) { this.h[ev] = fn; }
+    emit(ev, a) { if (this.h[ev]) this.h[ev](a); }
+    async start(code) {
+      try { const k = await KKRelay.keys(code); this.topic = k.topic; this.key = k.key; }
+      catch { this.emit('error'); return; }
+      const tryBroker = i => {
+        if (this.closed) return;
+        if (i >= KKRelay.BROKERS.length) { this.emit('error'); return; }
+        const cl = KKRelay.connect(KKRelay.BROKERS[i], 'kkc_' + this.id, { reconnectPeriod: 0 });
+        this.cl = cl;
+        const fail = setTimeout(() => { if (!this.open && !this.closed) { try { cl.end(true); } catch {} tryBroker(i + 1); } }, 10000);
+        cl.on('connect', () => cl.subscribe(this.topic + '/c/' + this.id, () => this.raw({ type: 'hi' })));
+        cl.on('message', async (_t, p) => {
+          let m;
+          try { m = await KKRelay.unseal(this.key, p); } catch { return; }
+          if (!this.open) { this.open = true; clearTimeout(fail); this.emit('open'); }
+          this.emit('data', m);
+        });
+        cl.on('close', () => { if (this.open && !this.closed) { this.open = false; this.emit('close'); } });
+        cl.on('error', () => {});
+      };
+      tryBroker(0);
+    }
+    raw(obj) {
+      if (!this.key || !this.cl) return;
+      KKRelay.seal(this.key, { from: this.id, ...obj }).then(b => this.cl.publish(this.topic + '/tv', b)).catch(() => {});
+    }
+    send(msg) { this.raw({ msg }); }
+    close() {
+      if (this.closed) return;
+      try { if (this.open) this.raw({ type: 'bye' }); } catch {}
+      this.closed = true; this.open = false;
+      const cl = this.cl;
+      setTimeout(() => { try { cl && cl.end(true); } catch {} }, 300);
+    }
   }
 
   // ---------- permissão de rede local (Chrome novo) ----------
@@ -540,6 +623,7 @@ body.guest .admin-only{display:none!important}
     }, 4000);
   }
   function watchIce(c) {
+    if (c instanceof RelayConn) return;
     const pc = c.peerConnection;
     if (!pc) { if (conn === c) setTimeout(() => watchIce(c), 300); return; }
     pc.addEventListener('iceconnectionstatechange', () => {

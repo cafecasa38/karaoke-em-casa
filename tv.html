@@ -118,6 +118,8 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.16.1/mqtt.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r" crossorigin="anonymous"></script>
+<script src="relay.js"></script>
 <script>
 (() => {
   const PREFIX = 'karaokecasa-v1-';
@@ -167,6 +169,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     try { player && player.stopVideo(); } catch {}
     try { conns.forEach((_, c) => c.close()); } catch {}
     try { peer && peer.destroy(); } catch {}
+    try { relayClients.forEach(cl => cl.end(true)); } catch {}
     document.body.innerHTML = '<div class="ov"><div class="title">⏸ Tela pausada</div>' +
       '<div class="sub">A tela do karaokê foi aberta em outra aba. Pode fechar esta aba.</div></div>';
   }
@@ -489,7 +492,10 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     $('#status').className = 'status ' + (cls || '') + (hide ? ' hide' : '');
   }
   function renderConn() {
-    if (peer && peer.open) setStatus(conns.size ? `Código ${code} · ${conns.size} controle(s) conectado(s)` : `Código ${code} · aguardando controle`, 'on');
+    const viaNet = [...conns.values()].filter(ci => ci.relay).length;
+    if (peer && peer.open) setStatus(conns.size
+      ? `Código ${code} · ${conns.size} controle(s) conectado(s)${viaNet ? ` (${viaNet} pela internet)` : ''}`
+      : `Código ${code} · aguardando controle`, 'on');
   }
   function renderCode() {
     $('#code').textContent = code;
@@ -498,6 +504,52 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     $('#ctlUrl').textContent = base.replace(/^https?:\/\//, '').replace(/\/$/, '');
     $('#qr').innerHTML = '';
     try { new QRCode($('#qr'), { text: url, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M }); } catch {}
+  }
+
+  // Trata uma mensagem de um controle, venha ela direto (WebRTC) ou pelo plano B.
+  function dispatch(c, ci, m) {
+    if (!m) return;
+    ci.lastSeen = Date.now();
+    if (m.type === 'ping') { ci.pings = true; send(c, { type: 'pong' }); return; }
+    if (m.type !== 'cmd') return;
+    Promise.resolve().then(() => handle(m, ci))
+      .catch(e => ({ error: 'Erro na TV: ' + e.message }))
+      .then(res => send(c, { type: 'reply', id: m.id, ...res }));
+  }
+
+  // ---------- plano B: retransmissão cifrada pela internet ----------
+  const relayConns = new Map();     // id do controle -> conexão virtual
+  let relayClients = [];
+  async function startRelay() {
+    if (retired || !window.KKRelay || !KKRelay.available()) return;
+    let k;
+    try { k = await KKRelay.keys(code); } catch { return; }
+    relayClients = KKRelay.BROKERS.map(url => {
+      const cl = KKRelay.connect(url, 'kktv_' + uid());
+      cl.on('connect', () => cl.subscribe(k.topic + '/tv'));
+      cl.on('error', () => {});
+      cl.on('message', async (_t, payload) => {
+        let m;
+        try { m = await KKRelay.unseal(k.key, payload); } catch { return; }
+        if (!m || typeof m.from !== 'string' || m.from.length > 80) return;
+        let rc = relayConns.get(m.from);
+        if (!rc || rc.cl !== cl) {
+          if (rc) rc.close();
+          rc = {
+            open: true, cl, id: m.from,
+            send(msg) { KKRelay.seal(k.key, msg).then(b => cl.publish(k.topic + '/c/' + this.id, b)).catch(() => {}); },
+            close() { this.open = false; relayConns.delete(this.id); conns.delete(this); renderConn(); }
+          };
+          const ci = { device: '', auth: false, fails: 0, relay: true, pings: true, lastSeen: Date.now() };
+          relayConns.set(m.from, rc); conns.set(rc, ci); rc.ci = ci;
+          renderConn();
+        }
+        if (m.type === 'hi') { rc.ci.lastSeen = Date.now(); send(rc, { type: 'state', state: pub() }); return; }
+        if (m.type === 'bye') { rc.close(); return; }
+        dispatch(rc, rc.ci, m.msg);
+      });
+      return cl;
+    });
   }
 
   // ---------- conexão (PeerJS / WebRTC) ----------
@@ -509,15 +561,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     peer.on('connection', c => {
       const ci = { device: '', auth: false, fails: 0 };
       c.on('open', () => { conns.set(c, ci); send(c, { type: 'state', state: pub() }); renderConn(); });
-      c.on('data', m => {
-        if (!m) return;
-        ci.lastSeen = Date.now();
-        if (m.type === 'ping') { ci.pings = true; send(c, { type: 'pong' }); return; }
-        if (m.type !== 'cmd') return;
-        Promise.resolve().then(() => handle(m, ci))
-          .catch(e => ({ error: 'Erro na TV: ' + e.message }))
-          .then(res => send(c, { type: 'reply', id: m.id, ...res }));
-      });
+      c.on('data', m => dispatch(c, ci, m));
       const drop = () => { conns.delete(c); renderConn(); };
       c.on('close', drop); c.on('error', drop);
     });
@@ -602,7 +646,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
   renderCode(); render();
   // espera a aba antiga (se houver) soltar o código e salvar a fila
-  setTimeout(() => { if (retired) return; if (bc) { reloadSaved(); render(); } startPeer(); }, bc ? 1500 : 0);
+  setTimeout(() => { if (retired) return; if (bc) { reloadSaved(); render(); } startPeer(); startRelay(); }, bc ? 1500 : 0);
   setTimeout(() => $('#btnStart').focus(), 300);
 })();
 </script>
