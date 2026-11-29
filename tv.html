@@ -151,7 +151,37 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   const conns = new Map();   // conexão -> { device, auth, fails }
 
   const isAdmin = ci => !st.pin || ci.auth;
+
+  // ---------- só uma aba da TV por vez ----------
+  // O TV Bro reabre abas antigas. A aba mais nova manda as antigas pararem e assume o código.
+  let retired = false;
+  const tabId = uid();
+  const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('karaoke-tv') : null;
+  function retire() {
+    if (retired) return;
+    if (st.current) st.queue.unshift(st.current);   // devolve a música atual para o início da fila
+    st.current = null;
+    save();
+    retired = true;
+    clearTimeout(timer); clearTimeout(voteT); clearInterval(voteTick);
+    try { player && player.stopVideo(); } catch {}
+    try { conns.forEach((_, c) => c.close()); } catch {}
+    try { peer && peer.destroy(); } catch {}
+    document.body.innerHTML = '<div class="ov"><div class="title">⏸ Tela pausada</div>' +
+      '<div class="sub">A tela do karaokê foi aberta em outra aba. Pode fechar esta aba.</div></div>';
+  }
+  if (bc) {
+    bc.onmessage = e => { if (e.data && e.data.type === 'takeover' && e.data.id !== tabId) retire(); };
+    bc.postMessage({ type: 'takeover', id: tabId });
+  }
+  function reloadSaved() {   // relê o que a aba antiga salvou ao sair
+    const s2 = store.get('state', {});
+    st.queue = s2.queue || []; st.singers = s2.singers || []; st.countdown = s2.countdown !== false;
+    st.pin = s2.pin || ''; st.apiKey = s2.apiKey || ''; st.ranking = s2.ranking || {};
+  }
+
   function save() {
+    if (retired) return;
     store.set('state', { queue: st.queue, singers: st.singers, countdown: st.countdown,
                          pin: st.pin, apiKey: st.apiKey, ranking: st.ranking });
   }
@@ -472,6 +502,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
 
   // ---------- conexão (PeerJS / WebRTC) ----------
   function startPeer() {
+    if (retired) return;
     if (typeof Peer === 'undefined') { setStatus('Não carregou a biblioteca de conexão. Verifique a internet.', 'err'); return; }
     peer = new Peer(PREFIX + code.toLowerCase(), { debug: 0 });
     peer.on('open', () => { idRetries = 0; renderConn(); });
@@ -558,7 +589,9 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   });
 
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
-  renderCode(); render(); startPeer();
+  renderCode(); render();
+  // espera a aba antiga (se houver) soltar o código e salvar a fila
+  setTimeout(() => { if (retired) return; if (bc) { reloadSaved(); render(); } startPeer(); }, bc ? 1500 : 0);
   setTimeout(() => $('#btnStart').focus(), 300);
 })();
 </script>
