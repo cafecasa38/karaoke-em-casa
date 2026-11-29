@@ -114,6 +114,8 @@ ol.steps li{margin-bottom:6px}
 .sng .t{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sng.first .t{font-weight:700}
 .sng .acts{display:flex;gap:4px;flex:none}
+.acts button:disabled{opacity:.3}
+#mySongs .sng{background:var(--panel)}
 .sgempty{font-size:12px;color:var(--muted);margin-top:4px}
 .who-box{background:var(--panel2);border-radius:12px;padding:10px;margin-bottom:12px}
 .who-box b{color:var(--accent2)}
@@ -328,7 +330,7 @@ body.guest .admin-only{display:none!important}
         <li>Quem escolhe o nome entra no <b>fim da ordem</b>. O administrador muda a ordem com <b>▲ ▼</b>.</li>
         <li>Cada um põe <b>quantas músicas quiser</b> na sua lista, mas na sua vez canta <b>só uma</b> (a primeira, marcada com 🎵). Depois a vez passa para o próximo e, quando a ordem acaba, recomeça do primeiro.</li>
         <li>Quem está com a lista vazia é pulado até pôr uma música.</li>
-        <li>Na sua lista você pode tirar (✕) e subir (▲) músicas. As listas dos outros não dá para mexer.</li>
+        <li>No quadro <b>🎶 Suas músicas</b> (topo da aba Buscar) você muda a sequência com <b>▲ ▼</b> e tira com <b>✕</b>. As listas dos outros não dá para mexer.</li>
       </ul>
 
       <h2>📺 Preparar uma TV (só uma vez)</h2>
@@ -835,7 +837,7 @@ body.guest .admin-only{display:none!important}
           <img src="${esc(s.thumb)}" alt="" loading="lazy">
           <div class="t" title="${esc(s.title)}">${j === 0 ? '🎵 ' : (j + 1) + '. '}${esc(s.title)}</div>
           ${canEdit ? `<div class="acts">
-            ${j > 0 ? `<button data-a="songup" data-s="${sid}" data-k="${esc(s.key)}" title="Cantar antes">▲</button>` : ''}
+            ${songArrows(sid, s.key, j, r.songs.length)}
             ${admin ? `<button data-a="playnow" data-s="${sid}" data-k="${esc(s.key)}" title="Tocar agora">▶</button>` : ''}
             <button data-a="remove" data-s="${sid}" data-k="${esc(s.key)}" title="Tirar da lista">✕</button></div>` : ''}
         </div>`).join('');
@@ -849,8 +851,15 @@ body.guest .admin-only{display:none!important}
     renderVote();
     if (!fromRole) renderAdmin();
   }
-  $('#queue').onclick = e => {
-    const b = e.target.closest('[data-a]'); if (!b) return;
+  // ▲ ▼ para mudar a sequência das músicas de um cantor (o dono ou o administrador)
+  function songArrows(sid, key, j, n) {
+    const k = esc(key);
+    return `<button data-a="songup" data-s="${sid}" data-k="${k}" title="Cantar antes" ${j === 0 ? 'disabled' : ''}>▲</button>
+            <button data-a="songdown" data-s="${sid}" data-k="${k}" title="Cantar depois" ${j === n - 1 ? 'disabled' : ''}>▼</button>`;
+  }
+  $('#queue').onclick = songListClick;
+  function songListClick(e) {
+    const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     const a = b.dataset.a, r = ((tv && tv.roster) || []).find(x => x.id === b.dataset.s);
     if (a === 'remove' && !confirm('Tirar esta música da lista?')) return;
     if (a === 'removesinger' && !confirm(`Tirar ${r ? r.name : 'este cantor'} da ordem (com as músicas dele)?`)) return;
@@ -924,13 +933,25 @@ body.guest .admin-only{display:none!important}
   // Convidado: escolhe um nome, que fica preso a este aparelho.
   // Administrador: escolhe para qual cantor vai a música e cadastra quem não tem celular.
   let target = store.get('target', ''), whoSig = '', renaming = false;
+  // "Suas músicas": a lista do próprio celular, com ▲ ▼ ✕ para mudar a sequência.
+  function mySongsHTML(me) {
+    const sid = esc(me.id), pos = (tv.roster || []).indexOf(me) + 1;
+    const head = `<div class="label" style="margin:10px 0 2px">🎶 Suas músicas · ${me.id === tv.nextSid ? '<b>você é o próximo!</b>' : `você é o ${pos}º da ordem`}</div>`;
+    if (!me.songs.length) return head + '<div class="hint">Nenhuma ainda. Busque abaixo e toque em ＋ Lista.</div>';
+    return head + `<div id="mySongs">${me.songs.map((s, j) => `<div class="sng ${j === 0 ? 'first' : ''}">
+        <div class="t" title="${esc(s.title)}">${j === 0 ? '🎵 ' : (j + 1) + '. '}${esc(s.title)}</div>
+        <div class="acts">${songArrows(sid, s.key, j, me.songs.length)}
+          <button data-a="remove" data-s="${sid}" data-k="${esc(s.key)}" title="Tirar da lista">✕</button></div>
+      </div>`).join('')}</div>
+      <div class="hint">A 🎵 é a que você canta na sua vez. Use ▲ ▼ para mudar a sequência.</div>`;
+  }
   const myEntry = () => ((tv && tv.roster) || []).find(r => !r.managed && r.owner === device);
   function renderWho() {
     const box = $('#whoBox');
     if (!tv) { box.innerHTML = '<span class="hint">Conecte-se à TV.</span>'; whoSig = ''; return; }
     const admin = isAdmin(), roster = tv.roster || [], me = myEntry();
     if (admin && !roster.some(r => r.id === target)) target = me ? me.id : (roster[0] ? roster[0].id : '');
-    const sig = JSON.stringify([admin, renaming, me && me.name, target, roster.map(r => [r.id, r.name])]);
+    const sig = JSON.stringify([admin, renaming, me && me.name, me && me.songs.map(s => s.key), tv.nextSid, target, roster.map(r => [r.id, r.name])]);
     if (sig === whoSig) return;           // não redesenha à toa (apagaria o que está sendo digitado)
     whoSig = sig;
     const nameForm = (ph, btn) => `<form class="row" id="claimForm" style="margin:6px 0 0">
@@ -949,12 +970,13 @@ body.guest .admin-only{display:none!important}
     } else if (me && !renaming) {
       box.innerHTML = `<div class="row" style="margin:0"><div style="flex:1">Você é: <b>${esc(me.name)}</b><br>
         <span class="hint">As músicas que você escolher vão para a sua lista. Na sua vez, toca a primeira.</span></div>
-        <button class="ghost" id="renameBtn">Trocar</button></div>`;
+        <button class="ghost" id="renameBtn">Trocar</button></div>${mySongsHTML(me)}`;
     } else {
       box.innerHTML = `<div class="label" style="margin-top:0">${renaming ? 'Trocar meu nome' : '👋 Escolha seu nome para cantar'}</div>
         ${nameForm('Seu nome (ex.: Ana)', renaming ? 'Salvar' : 'Usar este nome')}
         <p class="hint" style="margin:6px 0 0">O nome fica só com este celular. ${renaming ? '<a href="#" id="cancelRename">Cancelar</a>' : 'Você entra no fim da ordem; o administrador pode mudar a ordem.'}</p>`;
     }
+    const ms = $('#mySongs'); if (ms) ms.onclick = songListClick;
     const cf = $('#claimForm');
     if (cf) cf.onsubmit = async e => {
       e.preventDefault();
