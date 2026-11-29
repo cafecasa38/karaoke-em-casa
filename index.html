@@ -98,6 +98,9 @@ ol.steps li{margin-bottom:6px}
 .connect h1{margin:0 0 6px;font-size:30px}
 .connect .codein{font-size:34px;text-align:center;letter-spacing:8px;text-transform:uppercase;font-weight:800;min-height:64px}
 .connect ol{text-align:left}
+#inviteQr{background:#fff;padding:16px;border-radius:16px;display:inline-block;line-height:0;margin:8px 0}
+#inviteQr img,#inviteQr canvas{width:min(60vw,300px)!important;height:min(60vw,300px)!important}
+.invcode{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--accent2);font-family:ui-monospace,Consolas,monospace}
 .connect .msg{min-height:22px;color:var(--accent2);font-size:14px;margin:10px 0}
 </style>
 </head>
@@ -126,6 +129,7 @@ ol.steps li{margin-bottom:6px}
     <div class="card top">
       <span class="dot" id="dot"></span>
       <span class="st" id="connTxt">Desconectado</span>
+      <button class="ghost" id="bInvite">📱 Convidar</button>
       <button class="ghost" id="bChange">Trocar TV</button>
     </div>
 
@@ -220,7 +224,7 @@ ol.steps li{margin-bottom:6px}
         <li>Diga quem vai cantar, busque a música e toque em <b>＋ Fila</b>.</li>
         <li>Na <b>primeira música</b>, aperte <b>OK</b> no controle da TV para ela começar. As próximas seguem sozinhas.</li>
       </ol>
-      <p class="hint">Convidados podem apontar a câmera do celular para o QR da TV e entrar direto na fila.</p>
+      <p class="hint">Convidados podem apontar a câmera do celular para o QR da TV, ou para o QR do botão <b>📱 Convidar</b> aqui no controle, e entrar direto na fila.</p>
 
       <h2>🎛 Durante a festa</h2>
       <ul>
@@ -253,8 +257,19 @@ ol.steps li{margin-bottom:6px}
     </div>
   </aside>
 </div>
+<div class="connect" id="invite" hidden>
+  <div class="box">
+    <h1>📱 Entre no karaokê</h1>
+    <p class="hint">Aponte a câmera do celular para o código abaixo.</p>
+    <div id="inviteQr"></div>
+    <p class="hint">Ou abra <b id="inviteUrl"></b> e digite o código:</p>
+    <div class="invcode" id="inviteCode"></div>
+    <button class="primary" id="inviteClose" style="width:100%;font-size:18px;margin-top:14px">Fechar</button>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 <script>
 (() => {
@@ -389,6 +404,20 @@ ol.steps li{margin-bottom:6px}
   };
   $('#bChange').onclick = () => showConnect();
   $('#helpConnect').onclick = () => showConnect();
+
+  // Convite: QR com o link do controle já com o código desta TV.
+  $('#bInvite').onclick = () => {
+    if (!room) { toast('Conecte-se a uma TV primeiro.'); return; }
+    const base = location.href.replace(/[?#].*$/, '').replace(/index\.html$/, '');
+    const url = base + '?sala=' + room;
+    $('#inviteUrl').textContent = base.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    $('#inviteCode').textContent = room;
+    $('#inviteQr').innerHTML = '';
+    try { new QRCode($('#inviteQr'), { text: url, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M }); }
+    catch { $('#inviteQr').hidden = true; }
+    $('#invite').hidden = false;
+  };
+  $('#inviteClose').onclick = () => { $('#invite').hidden = true; };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !connected) connect(); });
 
   // ---------- estado da TV ----------
