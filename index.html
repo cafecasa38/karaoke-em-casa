@@ -159,7 +159,7 @@ body.guest .admin-only{display:none!important}
 <div class="connect" id="invite" hidden>
   <div class="box">
     <h1>📱 Entre no karaokê</h1>
-    <p class="hint">Aponte a câmera do celular para o código abaixo.</p>
+    <p class="hint">Conecte o celular na <b>mesma rede Wi-Fi da TV</b> e aponte a câmera para o código abaixo.</p>
     <div id="inviteQr"></div>
     <p class="hint">Ou abra <b id="inviteUrl"></b> e digite o código:</p>
     <div class="invcode" id="inviteCode"></div>
@@ -309,6 +309,7 @@ body.guest .admin-only{display:none!important}
 
       <h2>📱 Convidados</h2>
       <ul>
+        <li>Precisam estar na <b>mesma rede Wi-Fi da TV</b> (atenção às redes 2G e 5G separadas).</li>
         <li>Apontam a câmera do celular para o QR da TV ou do botão <b>📱 Convidar</b> e entram direto.</li>
         <li>Põem músicas na fila e podem tirar <b>só as que eles colocaram</b> (marcadas como "sua").</li>
         <li>No fim de cada música aparece a tela de <b>nota</b>: 👏 Palmas, 👏✨ Palmas vibrantes ou 👏🎆 Palmas com fogos. Cada um vota uma vez, e ninguém vota na própria música.</li>
@@ -336,6 +337,7 @@ body.guest .admin-only{display:none!important}
       <h2>❗ Problemas comuns</h2>
       <ul>
         <li><b>"TV não encontrada"</b>: confira se a página está aberta na TV e se o código está certo.</li>
+        <li><b>Celular não conecta / "ligação direta não fechou"</b>: o celular precisa estar na <b>mesma rede Wi-Fi da TV</b>. Se o roteador tem duas redes (2G e 5G), use a mesma da TV. Uma no 2G e outra no 5G não se enxergam.</li>
         <li><b>Fica em "Conectando…"</b>: veja a mensagem embaixo do botão. Se falar em "servidor de encontro", desative o bloqueador de anúncios do navegador (no Samsung Internet: menu › Bloqueadores) ou use o Chrome.</li>
         <li><b>O vídeo fica parado no ▶</b>: aperte OK no controle da TV.</li>
         <li><b>A TV diz "código aberto em outra aba"</b>: feche as outras abas do TV Bro.</li>
@@ -461,7 +463,7 @@ body.guest .admin-only{display:none!important}
       if (conn === c && !c.open) {
         try { c.close(); } catch {}
         setConn('err', 'A ligação direta com a TV não fechou.',
-          'Etapa 2/2 falhou: achei a TV, mas a ligação direta não fechou. Confira se este aparelho está no mesmo Wi-Fi da TV. Tentando de novo…');
+          'Etapa 2/2 falhou: achei a TV, mas a ligação direta não fechou. Conecte este aparelho à MESMA rede Wi-Fi da TV (se o roteador tem rede 2G e 5G separadas, use a mesma da TV). Tentando de novo…');
         retry(2000);
       }
     }, 15000);
