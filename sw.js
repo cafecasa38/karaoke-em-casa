@@ -1,5 +1,5 @@
 // Guarda só os arquivos do próprio app; YouTube e Google passam direto pela rede.
-const CACHE = 'karaoke-v1';
+const CACHE = 'karaoke-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
