@@ -15,6 +15,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--text);overflow:hidden
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;
   text-align:center;padding:5vh 5vw;background:radial-gradient(circle at 50% 30%,#3a1a3a,#0d0b14 70%);z-index:5}
 .ov[hidden]{display:none}
+#ovStart{cursor:pointer}
 .title{font-size:7vh;font-weight:800;line-height:1.1}
 .sub{color:var(--muted);font-size:3vh;max-width:80vw}
 .code{font-size:13vh;font-weight:900;letter-spacing:1.2vh;color:var(--accent2);font-family:ui-monospace,Consolas,monospace;line-height:1}
@@ -46,7 +47,7 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
 
 <div class="ov" id="ovStart">
   <div class="title">🎤 Karaokê em Casa</div>
-  <div class="sub">Pressione <b>OK</b> no controle remoto da TV para ligar a tela (libera o som dos vídeos).</div>
+  <div class="sub">Aperte <b>OK</b> (ou qualquer botão) no controle remoto da TV para ligar a tela e liberar o som.</div>
   <button id="btnStart" autofocus>▶ Ligar a tela</button>
 </div>
 
@@ -282,16 +283,21 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
   };
 
   // ---------- ligar a tela (gesto exigido para tocar com som) ----------
-  $('#btnStart').onclick = () => {
+  // O TV Bro usa cursor virtual: o OK clica onde o cursor estiver. Por isso
+  // qualquer clique na tela ou qualquer tecla do controle liga a tela.
+  function activate() {
+    if (activated) return;
     activated = true;
     const el = document.documentElement;
     try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch?.(() => {}); } catch {}
     render();
     if (st.queue.length && st.phase === 'idle') advance();
-  };
-  // Controle remoto: OK / Play-Pause pausa ou continua a música.
+  }
+  $('#ovStart').addEventListener('click', activate);
+  // Controle remoto: qualquer tecla liga a tela; depois, OK / Play-Pause pausa ou continua a música.
   document.addEventListener('keydown', e => {
-    if (!activated || st.phase !== 'playing' || !ready) return;
+    if (!activated) { e.preventDefault(); activate(); return; }
+    if (st.phase !== 'playing' || !ready) return;
     if (['Enter', ' ', 'MediaPlayPause'].includes(e.key) || e.keyCode === 179) {
       e.preventDefault();
       st.playing ? player.pauseVideo() : player.playVideo();
