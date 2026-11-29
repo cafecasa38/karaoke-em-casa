@@ -244,10 +244,13 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
     });
     peer.on('error', e => {
       if (e.type === 'unavailable-id') {
-        // O código ainda está "preso" de uma sessão anterior: espera e tenta o mesmo de novo antes de trocar.
+        // O código está em uso: ou ainda preso de uma sessão anterior (libera em ~1 min),
+        // ou a tela está aberta em outra aba. Nunca troca sozinho, para o tablet não perder a sala.
         peer.destroy();
-        if (++idRetries <= 6) { setStatus('Recuperando o código da sala…', 'err'); setTimeout(startPeer, 5000); }
-        else { code = genCode(); store.set('code', code); renderCode(); idRetries = 0; startPeer(); }
+        idRetries++;
+        setStatus(idRetries < 8 ? 'Recuperando o código da sala…'
+          : 'Este código está aberto em outra aba ou aparelho. Feche a outra aba do navegador.', 'err');
+        setTimeout(startPeer, 8000);
         return;
       }
       if (e.type === 'peer-unavailable') return;
