@@ -510,7 +510,10 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
       const ci = { device: '', auth: false, fails: 0 };
       c.on('open', () => { conns.set(c, ci); send(c, { type: 'state', state: pub() }); renderConn(); });
       c.on('data', m => {
-        if (!m || m.type !== 'cmd') return;
+        if (!m) return;
+        ci.lastSeen = Date.now();
+        if (m.type === 'ping') { ci.pings = true; send(c, { type: 'pong' }); return; }
+        if (m.type !== 'cmd') return;
         Promise.resolve().then(() => handle(m, ci))
           .catch(e => ({ error: 'Erro na TV: ' + e.message }))
           .then(res => send(c, { type: 'reply', id: m.id, ...res }));
@@ -540,6 +543,14 @@ button:focus{box-shadow:0 0 0 .6vh #fff}
       }, 4000);
     });
   }
+
+  // Remove controles que sumiram sem avisar (só os que mandam batimento).
+  setInterval(() => {
+    const now = Date.now();
+    conns.forEach((ci, c) => {
+      if (ci.pings && now - (ci.lastSeen || 0) > 30000) { try { c.close(); } catch {} conns.delete(c); renderConn(); }
+    });
+  }, 10000);
 
   // ---------- player do YouTube ----------
   window.onYouTubeIframeAPIReady = () => {

@@ -467,10 +467,12 @@ body.guest .admin-only{display:none!important}
         retry(2000);
       }
     }, 15000);
+    watchIce(c);
     c.on('open', async () => {
       clearTimeout(timeout);
       if (conn !== c) return;
       connected = true;
+      startHeartbeat(c);
       store.set('room', room);
       $('#connect').hidden = true;
       setConn('on', `Conectado à TV <b>${esc(room)}</b>`);
@@ -481,16 +483,50 @@ body.guest .admin-only{display:none!important}
       syncKey();
     });
     c.on('data', onData);
-    c.on('close', () => {
-      if (conn !== c) return;
-      connected = false;
-      setConn('err', 'Conexão com a TV perdida. Reconectando…');
-      retry(2000);
-    });
+    c.on('close', () => { if (conn === c) dropConn('Conexão com a TV perdida. Reconectando…'); });
     c.on('error', () => {});
   }
+
+  // ---------- batimento: percebe quedas silenciosas e reconecta ----------
+  let lastPong = 0, hbT, dropCount = 0;
+  function startHeartbeat(c) {
+    clearInterval(hbT);
+    lastPong = Date.now();
+    hbT = setInterval(() => {
+      if (conn !== c) { clearInterval(hbT); return; }
+      if (!c.open || Date.now() - lastPong > 12000) { dropConn('A TV parou de responder. Reconectando…'); return; }
+      try { c.send({ type: 'ping' }); } catch {}
+    }, 4000);
+  }
+  function watchIce(c) {
+    const pc = c.peerConnection;
+    if (!pc) { if (conn === c) setTimeout(() => watchIce(c), 300); return; }
+    pc.addEventListener('iceconnectionstatechange', () => {
+      const s = pc.iceConnectionState;
+      if (conn !== c) return;
+      if (s === 'failed' || s === 'closed') dropConn(`A ligação com a TV caiu (${s}). Reconectando…`);
+      else if (s === 'disconnected') setTimeout(() => {
+        if (conn === c && pc.iceConnectionState === 'disconnected') dropConn('A ligação com a TV caiu. Reconectando…');
+      }, 4000);
+    });
+  }
+  // Recomeça do zero (novo contato com o servidor de encontro e nova ligação com a TV).
+  function dropConn(msg) {
+    clearInterval(hbT);
+    connected = false;
+    const c = conn; conn = null;
+    try { c && c.close(); } catch {}
+    try { peer && peer.destroy(); } catch {}
+    peer = null;
+    dropCount++;
+    setConn('err', msg + (dropCount > 2 ? ' Se isso se repetir, confira se o celular está no mesmo Wi-Fi da TV.' : ''));
+    retry(1000);
+  }
+
   function onData(m) {
     if (!m) return;
+    lastPong = Date.now();
+    if (m.type === 'pong') return;
     if (m.type === 'state') { tv = m.state; tvAt = Date.now(); renderTV(); }
     else if (m.type === 'reply') { const p = pending[m.id]; if (p) { delete pending[m.id]; p(m); } }
     else if (m.type === 'toast') toast(m.msg);
@@ -521,7 +557,14 @@ body.guest .admin-only{display:none!important}
   $('#bChange').onclick = () => showConnect();
   $('#helpConnect').onclick = () => showConnect();
   $('#openHelp').onclick = () => { $('#connect').hidden = true; openTab('ajuda'); };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !connected) connect(); });
+  // Ao voltar para o app (tela acesa de novo), confere se a ligação ainda está viva.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (!connected) { connect(); return; }
+    if (Date.now() - lastPong > 6000) dropConn('Voltando… reconectando à TV.');
+    else try { conn && conn.send({ type: 'ping' }); } catch {}
+  });
+  window.addEventListener('online', () => { if (!connected) connect(); });
 
   // ---------- papéis ----------
   function applyRole() {
